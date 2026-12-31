@@ -231,8 +231,13 @@ html, body {
 #victory-stats div { display: flex; justify-content: space-between; padding: 6px 10px; background: rgba(45, 36, 24, .65); border-radius: 7px; font-size: 14px; color: #cbbd9e; }
 #victory-stats b { color: #ffe3a1; }
 
-/* --- hint bar (справа снизу) --- */
-#hint-bar { position: absolute; right: 14px; bottom: 16px; width: 238px; font-size: 11px; color: rgba(220, 205, 172, .62); text-shadow: 0 1px 2px #000; text-align: right; line-height: 1.45; pointer-events: none; }
+/* --- info-блок (золото / убийства / время): справа снизу, как в Dota 2 --- */
+#bottom-info { position: absolute; right: 14px; bottom: 16px; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+#bottom-info .res { min-width: 128px; padding: 4px 11px; font-size: 14px; }
+#bottom-info .res.gold { font-size: 17px; }
+
+/* --- hint bar (справа снизу, над инфо-блоком) --- */
+#hint-bar { position: absolute; right: 14px; bottom: 136px; width: 238px; font-size: 11px; color: rgba(220, 205, 172, .62); text-shadow: 0 1px 2px #000; text-align: right; line-height: 1.45; pointer-events: none; }
 
 /* --- пауза --- */
 #pause-overlay {
