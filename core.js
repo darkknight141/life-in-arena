@@ -40,6 +40,7 @@ class Input {
     this.worldX = 0; this.worldY = 0;  // курсор в мировых координатах
     this.leftDown = false;
     this.rightDown = false;
+    this.overCanvas = true;            // курсор над игровым полем (не над HUD/DOM-панелями)
     this.onKey = null;
     this.onMouseDown = null;
     this.onMouseUp = null;
@@ -65,10 +66,13 @@ class Input {
       if (e.button === 2) this.rightDown = false;
       if (this.onMouseUp) this.onMouseUp(e.button);
     });
+    canvas.addEventListener('mouseenter', () => { this.overCanvas = true; });
+    canvas.addEventListener('mouseleave', () => { this.overCanvas = false; });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
   _move(e) {
+    this.overCanvas = true;
     const r = this.canvas.getBoundingClientRect();
     if (!r.width || !r.height) return;
     this.mx = clamp((e.clientX - r.left) / r.width * CONFIG.VIEW_W, 0, CONFIG.VIEW_W);
@@ -93,23 +97,44 @@ class Camera {
     this.w = CONFIG.VIEW_W; this.h = CONFIG.VIEW_H;
     this.shake = 0;
     this.sx = 0; this.sy = 0;
+    // границы текущей локации
+    this.worldW = CONFIG.WORLD_W; this.worldH = CONFIG.WORLD_H;
+  }
+  setWorld(w, h) {
+    this.worldW = w; this.worldH = h;
+    this.clampPos();
+  }
+  clampPos() {
+    this.x = clamp(this.x, 0, Math.max(0, this.worldW - this.w));
+    this.y = clamp(this.y, 0, Math.max(0, this.worldH - this.h));
   }
   snapTo(tx, ty) {
-    this.x = clamp(tx - this.w / 2, 0, CONFIG.WORLD_W - this.w);
-    this.y = clamp(ty - this.h / 2, 0, CONFIG.WORLD_H - this.h);
+    this.x = tx - this.w / 2;
+    this.y = ty - this.h / 2;
+    this.clampPos();
   }
-  follow(tx, ty, dt) {
-    const gx = clamp(tx - this.w / 2, 0, CONFIG.WORLD_W - this.w);
-    const gy = clamp(ty - this.h / 2, 0, CONFIG.WORLD_H - this.h);
-    const k = 1 - Math.pow(0.0015, dt);
-    this.x = lerp(this.x, gx, k);
-    this.y = lerp(this.y, gy, k);
+  /* Скролл у краёв экрана, как в WC3 */
+  edgeScroll(dt, input, enabled, speed) {
+    if (!enabled || !input.overCanvas) return false;
+    const E = CONFIG.EDGE_SIZE;
+    let dx = 0, dy = 0;
+    if (input.mx <= E) dx = -1; else if (input.mx >= CONFIG.VIEW_W - E) dx = 1;
+    if (input.my <= E) dy = -1; else if (input.my >= CONFIG.VIEW_H - E) dy = 1;
+    if (!dx && !dy) return false;
+    const s = (speed || CONFIG.EDGE_SCROLL) * dt;
+    this.x += dx * s; this.y += dy * s;
+    this.clampPos();
+    return true;
+  }
+  /* Фокус на герое (клавиша C / после телепорта) */
+  update(dt) { this.updateShake(dt); }
+  addShake(v) { this.shake = Math.min(22, Math.max(this.shake, v)); }
+  updateShake(dt) {
     this.shake = Math.max(0, this.shake - dt * 22);
     const s = this.shake;
     this.sx = s > 0 ? rand(-s, s) : 0;
     this.sy = s > 0 ? rand(-s, s) : 0;
   }
-  addShake(v) { this.shake = Math.min(22, Math.max(this.shake, v)); }
 }
 
 /* =====================================================================

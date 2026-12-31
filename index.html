@@ -19,6 +19,7 @@
         <div class="hero-id">
           <div id="hero-name">Воин</div>
           <div id="hero-level">Уровень 1</div>
+          <div id="skill-points" class="skill-points hidden">Очки умений: 1</div>
         </div>
       </div>
       <div class="bar hp"><div id="hp-fill" class="fill"></div><span id="hp-text" class="bar-text"></span></div>
@@ -30,6 +31,7 @@
     <div id="wave-panel">
       <div id="wave-title">Волна 1 / 10</div>
       <div id="wave-sub">Приготовьтесь...</div>
+      <button id="ready-btn" class="btn big hidden">⚔ В бой! <small>Пробел</small></button>
       <div id="boss-bar" class="hidden">
         <div id="boss-name">Босс</div>
         <div class="bar boss"><div id="boss-fill" class="fill"></div><span id="boss-text" class="bar-text"></span></div>
@@ -48,13 +50,17 @@
 
     <div id="bottom-bar">
       <div id="ability-bar">
-        <button class="ability" data-slot="0"><span class="key">Q</span><span class="glyph"></span><span class="cost"></span><div class="cd hidden"></div></button>
-        <button class="ability" data-slot="1"><span class="key">W</span><span class="glyph"></span><span class="cost"></span><div class="cd hidden"></div></button>
-        <button class="ability" data-slot="2"><span class="key">E</span><span class="glyph"></span><span class="cost"></span><div class="cd hidden"></div></button>
-        <button class="ability" data-slot="3"><span class="key">R</span><span class="glyph"></span><span class="cost"></span><div class="cd hidden"></div></button>
+        <div class="ability" data-slot="0" role="button" tabindex="0"><span class="key">Q</span><span class="glyph"></span><span class="cost"></span><span class="lvl"></span><div class="lock hidden"></div><button class="lvlup hidden" title="Вложить очко умений">+</button><div class="cd hidden"></div></div>
+        <div class="ability" data-slot="1" role="button" tabindex="0"><span class="key">W</span><span class="glyph"></span><span class="cost"></span><span class="lvl"></span><div class="lock hidden"></div><button class="lvlup hidden" title="Вложить очко умений">+</button><div class="cd hidden"></div></div>
+        <div class="ability" data-slot="2" role="button" tabindex="0"><span class="key">E</span><span class="glyph"></span><span class="cost"></span><span class="lvl"></span><div class="lock hidden"></div><button class="lvlup hidden" title="Вложить очко умений">+</button><div class="cd hidden"></div></div>
+        <div class="ability ult" data-slot="3" role="button" tabindex="0"><span class="key">R</span><span class="glyph"></span><span class="cost"></span><span class="lvl"></span><div class="lock hidden"></div><button class="lvlup hidden" title="Вложить очко умений">+</button><div class="cd hidden"></div></div>
         <div class="bar-sep"></div>
-        <button id="potion-btn" class="ability potion" title="Выпить зелье (F)"><span class="key">F</span><span class="glyph">🧪</span><span id="potion-count" class="cost">0</span></button>
+        <div class="ability potion" id="potion-btn" role="button" tabindex="0" title="Выпить зелье (F)"><span class="key">F</span><span class="glyph">🧪</span><span id="potion-count" class="cost">0</span></div>
       </div>
+    </div>
+
+    <div id="minimap-panel" class="panel">
+      <canvas id="minimap" width="220" height="150"></canvas>
     </div>
 
     <div id="shop-panel" class="panel hidden">
@@ -77,7 +83,7 @@
       </div>
     </div>
 
-    <div id="hint-bar">ПКМ — идти / атаковать · Q W E R — способности · F — зелье · B — магазин</div>
+    <div id="hint-bar">ПКМ — идти / атаковать (в т.ч. бочки) · Q W E R — способности · F — зелье · B — лавка · C / Пробел — к герою · экран — скролл камеры</div>
   </div>
 
   <!-- ================= MENU ================= -->
@@ -87,11 +93,13 @@
       <div class="menu-sub">Прототип · выбери героя и выживи 10 волн</div>
       <div id="hero-cards"></div>
       <div class="menu-controls">
-        <span><b>ПКМ</b> — идти / атаковать</span>
-        <span><b>ЛКМ</b> — выбрать цель</span>
+        <span><b>ПКМ</b> — идти / атаковать (и бочки)</span>
         <span><b>Q W E R</b> — способности (в сторону курсора)</span>
+        <span><b>+</b> — изучать способности</span>
         <span><b>F</b> — зелье</span>
-        <span><b>B</b> — магазин</span>
+        <span><b>B</b> — лавка (в Hideout)</span>
+        <span><b>C</b> — к герою</span>
+        <span><b>края экрана</b> — скролл камеры</span>
       </div>
       <button id="start-btn" class="btn big">В бой!</button>
     </div>

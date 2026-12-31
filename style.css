@@ -150,11 +150,53 @@ html, body {
 .ability.active-buff { border-color: #7fe08a; box-shadow: 0 0 12px rgba(110, 230, 130, .55), inset 0 0 12px rgba(0, 0, 0, .5); }
 .bar-sep { width: 1px; height: 46px; background: rgba(180, 150, 95, .35); margin: 0 2px; }
 .ability.potion .glyph { font-size: 26px; }
+.ability.ult { background: radial-gradient(circle at 35% 28%, #5a3a22, #20140b 70%); border-color: #a67c3e; }
+
+/* уровень способности, замок и кнопка «+» */
+.ability .lvl {
+  position: absolute; left: 5px; bottom: 2px; font-size: 10.5px; font-weight: 800;
+  color: #ffe08a; text-shadow: 0 1px 2px #000, 0 0 4px #000; pointer-events: none; letter-spacing: .2px;
+}
+.ability .lock {
+  position: absolute; inset: 0; border-radius: 7px; background: rgba(8, 6, 4, .62);
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  padding: 0 4px; font-size: 10.5px; font-weight: 700; line-height: 1.15; color: #d6cab0;
+  text-shadow: 0 1px 2px #000; pointer-events: none;
+}
+.ability.unlearned .glyph { opacity: .28; filter: grayscale(1); }
+.ability .lvlup {
+  position: absolute; right: -7px; top: -7px; width: 24px; height: 24px; z-index: 4;
+  border-radius: 50%; border: 2px solid #fff3c4; cursor: pointer;
+  background: radial-gradient(circle at 35% 30%, #ffe9a0, #e0a32e 60%, #9c6a12);
+  color: #2a1a05; font-size: 18px; font-weight: 900; line-height: 18px; font-family: inherit;
+  padding: 0; box-shadow: 0 0 12px rgba(255, 215, 100, .85), 0 2px 3px rgba(0, 0, 0, .6);
+  animation: lvlupPulse 1.15s ease-in-out infinite;
+}
+.ability .lvlup:hover { filter: brightness(1.15); }
+@keyframes lvlupPulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 8px rgba(255, 215, 100, .7), 0 2px 3px rgba(0, 0, 0, .6); }
+  50% { transform: scale(1.14); box-shadow: 0 0 18px rgba(255, 225, 120, 1), 0 2px 3px rgba(0, 0, 0, .6); }
+}
+
+/* очки умений в панели героя */
+.skill-points { margin-top: 3px; font-size: 11.5px; font-weight: 800; color: #ffd86b; text-shadow: 0 1px 2px #000; animation: lvlupPulse 1.3s ease-in-out infinite; }
+
+/* кнопка «В бой» в Hideout */
+#ready-btn { margin-top: 10px; padding: 10px 34px; font-size: 19px; animation: readyPulse 1.5s ease-in-out infinite; }
+#ready-btn small { font-size: 11px; font-weight: 600; opacity: .7; letter-spacing: .5px; text-transform: none; }
+@keyframes readyPulse {
+  0%, 100% { box-shadow: 0 2px 0 #1a1209, 0 0 10px rgba(255, 200, 90, .35); }
+  50% { box-shadow: 0 2px 0 #1a1209, 0 0 26px rgba(255, 210, 100, .8); }
+}
+
+/* миникарта справа снизу */
+#minimap-panel { position: absolute; right: 14px; bottom: 100px; padding: 5px; }
+#minimap { display: block; width: 214px; height: 146px; border-radius: 6px; cursor: pointer; background: #0b0907; }
 
 /* --- shop --- */
 #shop-panel { position: absolute; right: 14px; top: 152px; width: 300px; padding: 10px; }
 .shop-head { display: flex; align-items: center; justify-content: space-between; font-size: 16px; font-weight: 800; color: #f4d892; letter-spacing: .5px; margin-bottom: 8px; }
-#shop-items { display: flex; flex-direction: column; gap: 6px; max-height: 430px; overflow-y: auto; }
+#shop-items { display: flex; flex-direction: column; gap: 6px; max-height: 286px; overflow-y: auto; }
 .shop-item {
   display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px;
   background: rgba(40, 32, 22, .7); border: 1px solid rgba(120, 98, 60, .45);
@@ -206,8 +248,9 @@ html, body {
   transition: transform .14s, border-color .14s, box-shadow .14s;
   position: relative;
 }
-.hero-card:hover { transform: translateY(-4px); border-color: #b08a4a; }
-.hero-card.selected { border-color: #ffd86b; box-shadow: 0 0 0 2px rgba(255, 216, 107, .35), 0 0 34px rgba(255, 200, 90, .28), 0 12px 28px rgba(0, 0, 0, .6); transform: translateY(-6px); }
+.hero-card:hover { transform: translateY(-6px) scale(1.02); border-color: #b08a4a; box-shadow: 0 14px 30px rgba(0, 0, 0, .6), 0 0 22px rgba(255, 200, 90, .18); }
+.hero-card.selected { border-color: #ffd86b; box-shadow: 0 0 0 2px rgba(255, 216, 107, .35), 0 0 34px rgba(255, 200, 90, .28), 0 12px 28px rgba(0, 0, 0, .6); }
+.hero-card.selected:hover { box-shadow: 0 0 0 2px rgba(255, 216, 107, .55), 0 0 40px rgba(255, 200, 90, .42), 0 16px 32px rgba(0, 0, 0, .65); border-color: #ffe6a6; }
 .hc-top { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
 .hc-avatar { width: 54px; height: 54px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 900; color: #fff7e6; border: 2px solid rgba(255, 255, 255, .35); text-shadow: 0 2px 3px rgba(0, 0, 0, .6); flex: none; }
 .hc-name { font-size: 23px; font-weight: 800; color: #f8e7bd; line-height: 1.05; }

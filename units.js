@@ -18,7 +18,11 @@ function createHero(def, x, y) {
     gear: { sword: 0, ring: 0, armor: 0, boots: 0, gloves: 0, crystal: 0, fang: 0 },
     potions: 0,
     cooldowns: [0, 0, 0, 0],
+    abilityLevels: [0, 0, 0, 0],
+    skillPoints: 1,                 // 1 очко за 1-й уровень, дальше +1 за каждый новый уровень
     buffs: { warcry: 0, fury: 0, arcSpeed: 0 },
+    warcryMul: 1.3, warcryArmor: 3, // сила клича (зависит от уровня способности)
+    furyAtk: 1.4, furyTaken: 0.7,   // сила неистовства
     stats: null,
     moveTarget: null, attackTarget: null, selectedTarget: null,
     attackCd: 0, anim: 0, attackAnimT: 0, castAnim: 0, hitFlash: 0,
@@ -36,12 +40,12 @@ function computeStats(hero) {
     maxMp,
     hpRegen: d.hpRegen + d.growth.hpRegen * lv + g.ring * 2.5,
     mpRegen: d.mpRegen + d.growth.mpRegen * lv + g.crystal * 1.2,
-    dmg: (d.dmg + d.growth.dmg * lv + g.sword * 9) * (b.warcry > 0 ? 1.3 : 1),
-    armor: d.armor + d.growth.armor * lv + g.armor * 3 + (b.warcry > 0 ? 3 : 0),
+    dmg: (d.dmg + d.growth.dmg * lv + g.sword * 9) * (b.warcry > 0 ? hero.warcryMul : 1),
+    armor: d.armor + d.growth.armor * lv + g.armor * 3 + (b.warcry > 0 ? hero.warcryArmor : 0),
     speed: d.moveSpeed * (1 + 0.10 * g.boots) * (b.fury > 0 ? 1.25 : 1) * (b.arcSpeed > 0 ? 1.3 : 1),
-    atkInterval: d.attackInterval / ((1 + 0.12 * g.gloves) * (b.fury > 0 ? 1.4 : 1) * (b.arcSpeed > 0 ? 1.15 : 1)),
+    atkInterval: d.attackInterval / ((1 + 0.12 * g.gloves) * (b.fury > 0 ? hero.furyAtk : 1) * (b.arcSpeed > 0 ? 1.15 : 1)),
     lifesteal: g.fang * 0.10 + (b.fury > 0 ? 0.25 : 0),
-    dmgTaken: b.fury > 0 ? 0.7 : 1,
+    dmgTaken: b.fury > 0 ? hero.furyTaken : 1,
   };
 }
 
@@ -64,8 +68,10 @@ function updateHero(game, hero, dt) {
   if (s.maxHp > hero.maxHp) hero.hp += s.maxHp - hero.maxHp; // прибавка от уровня/предмета
   hero.maxHp = s.maxHp;
   hero.maxMp = s.maxMp;
-  hero.hp = Math.min(s.maxHp, hero.hp + s.hpRegen * dt);
-  hero.mp = Math.min(s.maxMp, hero.mp + s.mpRegen * dt);
+  const inHideout = game.location === 'hideout';
+  const regenMul = inHideout ? 4 : 1;
+  hero.hp = Math.min(s.maxHp, hero.hp + s.hpRegen * regenMul * dt);
+  hero.mp = Math.min(s.maxMp, hero.mp + s.mpRegen * regenMul * dt);
 
   if (hero.dash) { updateHeroDash(game, hero, dt); return; }
   if (hero.stun > 0) { hero.moving = false; return; }
@@ -75,6 +81,7 @@ function updateHero(game, hero, dt) {
     const t = hero.attackTarget;
     if (t.dead || t.hp <= 0) {
       hero.attackTarget = null;
+      hero.selectedTarget = null;
     } else {
       const d = edgeDist(hero, t);
       if (d > hero.def.attackRange) {
@@ -107,6 +114,14 @@ function tryHeroAttack(game, hero, target) {
   hero.attackAnimT = 0.26;
   hero.facing = angleTo(hero.x, hero.y, target.x, target.y);
   const cx = Math.cos(hero.facing), sy = Math.sin(hero.facing);
+  if (target.kind === 'barrel') {
+    // Герой сам разбивает бочки (только по приказу — автоатака бочки не выбирает)
+    hero.moving = false;
+    game.damageBarrel(target, s.dmg);
+    game.addSlash(hero.x + cx * (hero.radius + 16), hero.y + sy * (hero.radius + 16), hero.facing, 46, hero.color);
+    game.sfx.play('swing');
+    return;
+  }
   if (hero.def.melee) {
     hero.moving = false;
     game.damageCreep(target, s.dmg, { lifesteal: true, source: 'hero' });
@@ -169,8 +184,9 @@ function updateHeroDash(game, hero, dt) {
 /* Двигает сущность с учётом стен и бочек. Возвращает бочку, с которой было столкновение. */
 function moveEntity(game, ent, dx, dy, stopAtBarrel) {
   ent.x += dx; ent.y += dy;
-  const minX = CONFIG.WALL + ent.radius, maxX = CONFIG.WORLD_W - CONFIG.WALL - ent.radius;
-  const minY = CONFIG.WALL + ent.radius, maxY = CONFIG.WORLD_H - CONFIG.WALL - ent.radius;
+  const bd = game.getBounds();
+  const minX = bd.wall + ent.radius, maxX = bd.w - bd.wall - ent.radius;
+  const minY = bd.wall + ent.radius, maxY = bd.h - bd.wall - ent.radius;
   ent.x = clamp(ent.x, minX, maxX);
   ent.y = clamp(ent.y, minY, maxY);
   let hit = null;
@@ -231,9 +247,10 @@ function separateUnits(game) {
     }
   }
   // не выходить за стены после расталкивания
+  const bd = game.getBounds();
   for (const e of list) {
-    e.x = clamp(e.x, CONFIG.WALL + e.radius, CONFIG.WORLD_W - CONFIG.WALL - e.radius);
-    e.y = clamp(e.y, CONFIG.WALL + e.radius, CONFIG.WORLD_H - CONFIG.WALL - e.radius);
+    e.x = clamp(e.x, bd.wall + e.radius, bd.w - bd.wall - e.radius);
+    e.y = clamp(e.y, bd.wall + e.radius, bd.h - bd.wall - e.radius);
   }
 }
 
@@ -274,7 +291,7 @@ function createCreep(game, typeId, x, y, wave, gate, opts) {
     attackCd: rand(0.3, 0.9), anim: 0, attackAnimT: 0, castAnim: 0, hitFlash: 0,
     stun: 0, slowTime: 0, slowFactor: 0,
     dead: false, isBoss, isImage: false, gate, wave,
-    barrelTarget: null, barrelTime: 0, blockedTime: 0, blockedBarrel: null,
+    windup: -1,                 // замах ближнего боя (сек); урон проходит только если герой ещё в радиусе
     moving: false, stepPhase: rand(0, 6),
     // боссовые поля
     enraged: false, whirlTime: 0, whirlTick: 0, mirrorStage: 2,
@@ -297,7 +314,7 @@ function updateCreep(game, c, dt) {
   c.castAnim = Math.max(0, c.castAnim - dt);
   if (c.dead) return;
 
-  if (c.stun > 0) { c.stun -= dt; c.moving = false; return; }
+  if (c.stun > 0) { c.stun -= dt; c.moving = false; c.windup = -1; return; }
 
   let speed = c.speed;
   if (c.slowTime > 0) {
@@ -324,37 +341,30 @@ function updateCreep(game, c, dt) {
       }
     }
     if (c.whirlTime <= 0) c.ab.whirl = 8.0;
+    c.windup = -1;
     return;
   }
 
-  // Цель — бочка, если она мешает пройти
-  if (c.barrelTime > 0) {
-    c.barrelTime -= dt;
-    const br = c.barrelTarget;
-    if (!br || br.dead || c.barrelTime <= 0) {
-      c.barrelTarget = null; c.blockedTime = 0; c.blockedBarrel = null;
-    } else {
-      if (edgeDist(c, br) <= c.range) {
-        c.facing = angleTo(c.x, c.y, br.x, br.y);
-        if (c.attackCd <= 0) {
-          c.attackCd = c.interval;
-          c.anim = 1; c.attackAnimT = 0.25;
-          if (c.ranged) {
-            game.projectiles.push(createHomingProjectile(game, c.x, c.y, br, { team: 'enemy', dmg: c.dmg, speed: c.projSpeed, ptype: 'creepArrow', color: '#e7a34a', radius: 6, lifesteal: false }));
-          } else {
-            game.damageBarrel(br, c.dmg);
-            game.addSlash(c.x + Math.cos(c.facing) * (c.radius + 12), c.y + Math.sin(c.facing) * (c.radius + 12), c.facing, 34, '#e7c48a');
-          }
-        }
-      } else {
-        moveToward(game, c, br.x, br.y, speed, dt, c.radius + br.radius + c.range - 2);
-        c.moving = true;
-      }
-      return;
-    }
-  }
+  if (hero.dead) { c.moving = false; c.windup = -1; return; }
 
-  if (hero.dead) { c.moving = false; return; }
+  // Замах ближнего боя: стоим на месте, удар проходит только если герой не вышел из радиуса
+  if (c.windup >= 0) {
+    c.windup -= dt;
+    c.facing = angleTo(c.x, c.y, hero.x, hero.y);
+    if (c.windup <= 0) {
+      c.windup = -1;
+      c.attackCd = c.interval;
+      c.anim = 1; c.attackAnimT = 0.25;
+      if (edgeDist(c, hero) <= c.range + 10) {
+        game.damageHero(c.dmg, c, { melee: true });
+        game.addSlash(c.x + Math.cos(c.facing) * (c.radius + 14), c.y + Math.sin(c.facing) * (c.radius + 14), c.facing, c.isBoss ? 52 : 32, c.isBoss ? '#ffb15a' : '#e7c48a');
+        game.sfx.play('swing');
+      } else {
+        game.addFloat(c.x, c.y - c.radius - 10, 'мимо', '#9d9d9d', 12);
+      }
+    }
+    return;
+  }
 
   const eDist = edgeDist(c, hero);
   if (c.ranged) {
@@ -368,49 +378,30 @@ function updateCreep(game, c, dt) {
       if (c.attackCd <= 0) {
         c.attackCd = c.interval;
         c.anim = 1; c.attackAnimT = 0.25;
-        const ox = Math.cos(c.facing) * (c.radius + 6), oy = Math.sin(c.facing) * (c.radius + 6);
-        game.projectiles.push(createHomingProjectile(game, c.x + ox, c.y + oy, hero, {
-          team: 'enemy', dmg: c.dmg, speed: c.projSpeed, ptype: 'creepArrow',
-          color: c.type === 'boss2' ? '#8be07a' : '#f0a04a', radius: 6, lifesteal: false,
+        // Прямолинейный снаряд в точку, где герой был в момент выстрела — можно уклониться
+        const ang = c.facing;
+        const ox = Math.cos(ang) * (c.radius + 6), oy = Math.sin(ang) * (c.radius + 6);
+        const sp = c.projSpeed;
+        game.projectiles.push(createProjectile(game, {
+          x: c.x + ox, y: c.y + oy,
+          vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
+          team: 'enemy', dmg: c.dmg, radius: 6, life: Math.max(0.9, c.range * 1.9 / sp),
+          ptype: 'creepArrow', color: c.type === 'boss2' ? '#8be07a' : '#f0a04a', lifesteal: false,
         }));
         game.sfx.play('creepShot');
       }
     } else {
       moveToward(game, c, hero.x, hero.y, speed, dt);
       c.moving = true;
-      trackBlockedBarrel(c, dt);
     }
   } else {
     if (eDist <= c.range) {
       c.facing = angleTo(c.x, c.y, hero.x, hero.y);
-      if (c.attackCd <= 0) {
-        c.attackCd = c.interval;
-        c.anim = 1; c.attackAnimT = 0.25;
-        game.damageHero(c.dmg, c, { melee: true });
-        game.addSlash(c.x + Math.cos(c.facing) * (c.radius + 14), c.y + Math.sin(c.facing) * (c.radius + 14), c.facing, c.isBoss ? 52 : 32, c.isBoss ? '#ffb15a' : '#e7c48a');
-        game.sfx.play('swing');
-      }
+      if (c.attackCd <= 0) c.windup = c.isBoss ? 0.38 : 0.27;
     } else {
       moveToward(game, c, hero.x, hero.y, speed, dt);
       c.moving = true;
-      trackBlockedBarrel(c, dt);
     }
-  }
-}
-
-function trackBlockedBarrel(c, dt) {
-  const br = c._lastBarrelHit;
-  c._lastBarrelHit = null;
-  if (br && !br.dead) {
-    c.blockedTime += dt;
-    c.blockedBarrel = br;
-    if (c.blockedTime > 0.4) {
-      c.barrelTarget = br;
-      c.barrelTime = 2.6;
-      c.blockedTime = 0;
-    }
-  } else {
-    c.blockedTime = Math.max(0, c.blockedTime - dt * 2);
   }
 }
 

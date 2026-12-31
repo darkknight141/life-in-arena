@@ -98,9 +98,13 @@ function hitProjectile(game, p, target) {
     return;
   }
   if (p.team === 'hero') {
-    game.damageCreep(target, p.dmg, { fromHero: true, lifesteal: p.lifesteal, noText: p.noText, source: 'ability' });
-    if (p.slowTime > 0) { target.slowTime = Math.max(target.slowTime, p.slowTime); target.slowFactor = Math.max(target.slowFactor, p.slowFactor); }
-    if (p.stun > 0) target.stun = Math.max(target.stun, p.stun);
+    if (target.kind === 'barrel') {
+      game.damageBarrel(target, p.dmg);
+    } else {
+      game.damageCreep(target, p.dmg, { fromHero: true, lifesteal: p.lifesteal, noText: p.noText, source: 'ability' });
+      if (p.slowTime > 0) { target.slowTime = Math.max(target.slowTime, p.slowTime); target.slowFactor = Math.max(target.slowFactor, p.slowFactor); }
+      if (p.stun > 0) target.stun = Math.max(target.stun, p.stun);
+    }
   } else {
     if (target.kind === 'barrel') game.damageBarrel(target, p.dmg);
     else game.damageHero(p.dmg, p, { ranged: true });
