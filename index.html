@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Жизнь на Арене — прототип</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="game-canvas" width="2560" height="1440"></canvas>
+
+  <!-- ================= HUD ================= -->
+  <div id="hud" class="hidden">
+    <div id="hero-panel" class="panel">
+      <div class="hero-head">
+        <div id="hero-avatar" class="avatar">В</div>
+        <div class="hero-id">
+          <div id="hero-name">Воин</div>
+          <div id="hero-level">Уровень 1</div>
+        </div>
+      </div>
+      <div class="bar hp"><div id="hp-fill" class="fill"></div><span id="hp-text" class="bar-text"></span></div>
+      <div class="bar mp"><div id="mp-fill" class="fill"></div><span id="mp-text" class="bar-text"></span></div>
+      <div class="bar xp"><div id="xp-fill" class="fill"></div></div>
+      <div id="hero-stats" class="mini-stats"></div>
+    </div>
+
+    <div id="wave-panel">
+      <div id="wave-title">Волна 1 / 10</div>
+      <div id="wave-sub">Приготовьтесь...</div>
+      <div id="boss-bar" class="hidden">
+        <div id="boss-name">Босс</div>
+        <div class="bar boss"><div id="boss-fill" class="fill"></div><span id="boss-text" class="bar-text"></span></div>
+      </div>
+    </div>
+
+    <div id="top-right">
+      <div class="res gold"><span class="res-ico">🪙</span><span id="gold-text">0</span></div>
+      <div class="res"><span class="res-ico">💀</span><span id="kills-text">0</span></div>
+      <div class="res"><span class="res-ico">⏱</span><span id="time-text">0:00</span></div>
+      <button id="shop-btn" class="btn small" title="Магазин (B)">🛒 Магазин <b>B</b></button>
+      <button id="mute-btn" class="btn small" title="Звук">🔊</button>
+    </div>
+
+    <div id="toasts"></div>
+
+    <div id="bottom-bar">
+      <div id="ability-bar">
+        <button class="ability" data-slot="0"><span class="key">Q</span><span class="glyph"></span><span class="cost"></span><div class="cd hidden"></div></button>
+        <button class="ability" data-slot="1"><span class="key">W</span><span class="glyph"></span><span class="cost"></span><div class="cd hidden"></div></button>
+        <button class="ability" data-slot="2"><span class="key">E</span><span class="glyph"></span><span class="cost"></span><div class="cd hidden"></div></button>
+        <button class="ability" data-slot="3"><span class="key">R</span><span class="glyph"></span><span class="cost"></span><div class="cd hidden"></div></button>
+        <div class="bar-sep"></div>
+        <button id="potion-btn" class="ability potion" title="Выпить зелье (F)"><span class="key">F</span><span class="glyph">🧪</span><span id="potion-count" class="cost">0</span></button>
+      </div>
+    </div>
+
+    <div id="shop-panel" class="panel hidden">
+      <div class="shop-head"><span>🛒 Лавка арены</span><button id="shop-close" class="btn tiny">✕</button></div>
+      <div id="shop-items"></div>
+      <div class="shop-hint">Покупки применяются сразу</div>
+    </div>
+
+    <div id="death-overlay" class="hidden">
+      <div class="death-title">Вы погибли</div>
+      <div id="death-sub">Возрождение через 3.0 с</div>
+    </div>
+
+    <div id="victory-overlay" class="hidden">
+      <div class="victory-card panel">
+        <div class="victory-title">🏆 Арена покорена!</div>
+        <div id="victory-sub">Блейдмастер повержен</div>
+        <div id="victory-stats"></div>
+        <button id="restart-btn" class="btn big">Играть снова</button>
+      </div>
+    </div>
+
+    <div id="hint-bar">ПКМ — идти / атаковать · Q W E R — способности · F — зелье · B — магазин</div>
+  </div>
+
+  <!-- ================= MENU ================= -->
+  <div id="menu-overlay">
+    <div class="menu-inner">
+      <div class="menu-title">ЖИЗНЬ НА АРЕНЕ</div>
+      <div class="menu-sub">Прототип · выбери героя и выживи 10 волн</div>
+      <div id="hero-cards"></div>
+      <div class="menu-controls">
+        <span><b>ПКМ</b> — идти / атаковать</span>
+        <span><b>ЛКМ</b> — выбрать цель</span>
+        <span><b>Q W E R</b> — способности (в сторону курсора)</span>
+        <span><b>F</b> — зелье</span>
+        <span><b>B</b> — магазин</span>
+      </div>
+      <button id="start-btn" class="btn big">В бой!</button>
+    </div>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script src="core.js"></script>
+<script src="units.js"></script>
+<script src="fx.js"></script>
+<script src="abilities.js"></script>
+<script src="game.js"></script>
+<script src="render.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
