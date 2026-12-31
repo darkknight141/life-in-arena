@@ -235,9 +235,10 @@ html, body {
 #bottom-info { position: absolute; right: 14px; bottom: 16px; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
 #bottom-info .res { min-width: 128px; padding: 4px 11px; font-size: 14px; }
 #bottom-info .res.gold { font-size: 17px; }
+#bottom-info .btn { width: 128px; min-width: 128px; }
 
 /* --- hint bar (справа снизу, над инфо-блоком) --- */
-#hint-bar { position: absolute; right: 14px; bottom: 136px; width: 238px; font-size: 11px; color: rgba(220, 205, 172, .62); text-shadow: 0 1px 2px #000; text-align: right; line-height: 1.45; pointer-events: none; }
+#hint-bar { position: absolute; right: 14px; bottom: 170px; width: 238px; font-size: 11px; color: rgba(220, 205, 172, .62); text-shadow: 0 1px 2px #000; text-align: right; line-height: 1.45; pointer-events: none; }
 
 /* --- пауза --- */
 #pause-overlay {
