@@ -45,23 +45,31 @@ html, body {
 .btn.big { padding: 12px 38px; font-size: 20px; letter-spacing: 1px; text-transform: uppercase; }
 .btn b { opacity: .65; font-weight: 700; margin-left: 2px; }
 
-/* ============ HUD ============ */
+/* ============ HUD (раскладка в духе Dota 2: герой и способности — снизу) ============ */
 #hud { position: absolute; inset: 0; pointer-events: none; }
-#hud .panel, #hud button { pointer-events: auto; }
+#hud .panel, #hud button, #bottom-hud, #hero-panel, #minimap-panel { pointer-events: auto; }
 
-/* --- hero panel --- */
-#hero-panel { position: absolute; left: 14px; top: 12px; width: 292px; padding: 10px 12px 8px; }
-.hero-head { display: flex; align-items: center; gap: 10px; margin-bottom: 7px; }
+/* --- нижний HUD: герой + способности в одном блоке --- */
+#bottom-hud {
+  position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%);
+  display: flex; align-items: stretch; gap: 10px; padding: 10px 14px;
+  background: linear-gradient(180deg, rgba(28, 23, 17, .94), rgba(10, 8, 6, .96));
+  border: 1px solid #6f5c3a; border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .65), inset 0 1px 0 rgba(255, 225, 160, .08);
+}
+.hud-sep { width: 1px; background: rgba(180, 150, 95, .35); margin: 2px 0; }
+#hero-panel { display: flex; align-items: center; gap: 10px; width: 318px; }
 .avatar {
-  width: 44px; height: 44px; border-radius: 8px; flex: none;
+  width: 56px; height: 56px; border-radius: 10px; flex: none;
   display: flex; align-items: center; justify-content: center;
-  font-size: 22px; font-weight: 800; color: #fff8e7;
+  font-size: 28px; font-weight: 800; color: #fff8e7;
   border: 2px solid #c9a55e; text-shadow: 0 1px 2px #000;
   box-shadow: inset 0 0 10px rgba(0, 0, 0, .45);
 }
-.hero-id { flex: 1; min-width: 0; }
-#hero-name { font-size: 17px; font-weight: 700; color: #f6e3b4; line-height: 1.1; }
-#hero-level { font-size: 12px; color: #b7a888; margin-top: 2px; }
+.hero-main { flex: 1; min-width: 0; }
+.hero-id { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; line-height: 1.15; }
+#hero-name { font-size: 16px; font-weight: 800; color: #f6e3b4; }
+#hero-level { font-size: 11.5px; color: #b7a888; }
 
 .bar { position: relative; height: 17px; border-radius: 4px; background: #0b0907; border: 1px solid #4a3d28; overflow: hidden; margin-top: 4px; }
 .bar .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 50%; border-radius: 2px; transition: width .12s linear; }
@@ -73,7 +81,7 @@ html, body {
 .bar.boss { height: 20px; }
 .bar.boss .fill { background: linear-gradient(180deg, #c0392b, #6d120c); }
 
-.mini-stats { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 7px; font-size: 11.5px; color: #c8b996; }
+.mini-stats { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; font-size: 11px; color: #c8b996; }
 .mini-stats span b { color: #f2dfae; font-weight: 700; }
 .mini-stats .buff { color: #7fe08a; }
 
@@ -116,14 +124,8 @@ html, body {
 @keyframes toastIn { from { opacity: 0; transform: translateY(-8px) scale(.96); } to { opacity: 1; transform: none; } }
 @keyframes toastOut { to { opacity: 0; transform: translateY(-6px); } }
 
-/* --- bottom ability bar --- */
-#bottom-bar { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); }
-#ability-bar {
-  display: flex; align-items: center; gap: 8px; padding: 8px 10px;
-  background: linear-gradient(180deg, rgba(26, 21, 15, .9), rgba(10, 8, 6, .92));
-  border: 1px solid #6f5c3a; border-radius: 12px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, .65), inset 0 1px 0 rgba(255, 225, 160, .08);
-}
+/* --- панель способностей внутри нижнего HUD --- */
+#ability-bar { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
 .ability {
   position: relative; width: 64px; height: 64px; border-radius: 9px; cursor: pointer;
   background: radial-gradient(circle at 35% 28%, #5d4a30, #221a10 70%);
@@ -229,8 +231,8 @@ html, body {
 #victory-stats div { display: flex; justify-content: space-between; padding: 6px 10px; background: rgba(45, 36, 24, .65); border-radius: 7px; font-size: 14px; color: #cbbd9e; }
 #victory-stats b { color: #ffe3a1; }
 
-/* --- hint bar (над панелью способностей, по центру) --- */
-#hint-bar { position: absolute; left: 50%; transform: translateX(-50%); bottom: 104px; font-size: 11.5px; color: rgba(220, 205, 172, .62); text-shadow: 0 1px 2px #000; max-width: 660px; text-align: center; line-height: 1.4; pointer-events: none; }
+/* --- hint bar (справа снизу) --- */
+#hint-bar { position: absolute; right: 14px; bottom: 16px; width: 238px; font-size: 11px; color: rgba(220, 205, 172, .62); text-shadow: 0 1px 2px #000; text-align: right; line-height: 1.45; pointer-events: none; }
 
 /* --- пауза --- */
 #pause-overlay {

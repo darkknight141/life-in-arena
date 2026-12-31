@@ -5,12 +5,14 @@
    ===================================================================== */
 
 const WORLDS = {
-  arena:   { w: 3600, h: 2400, wall: 100 },
-  hideout: { w: 1400, h: 780,  wall: 70 },
-  boss:    { w: 1800, h: 1200, wall: 80 },
+  arena:   { w: 3600, h: 2400, wall: 100, zoom: 0.82 },  // камера отдалена (видно ~1560×878)
+  hideout: { w: 1400, h: 780,  wall: 70,  zoom: 1 },
+  boss:    { w: 1800, h: 1200, wall: 80,  zoom: 0.86 },
 };
 
 const CONFIG = {
+  ZOOM: 0.82,
+  START_GOLD: 120,           // стартовое золото героя на первые предметы в лавке Hideout
   VIEW_W: 1280,
   VIEW_H: 720,
   WORLD_W: WORLDS.arena.w,
@@ -75,27 +77,28 @@ const HEROES = {
   warrior: {
     id: 'warrior', name: 'Воин', role: 'Танк · Ближний бой', avatar: 'В', color: '#c9483a',
     desc: 'Крепкий боец передовой. Держит удар, оглушает врагов и врывается в самую гущу.',
-    hp: 760, mp: 170, hpRegen: 3.5, mpRegen: 2.2, dmg: 34, attackRange: 80,
-    attackInterval: 0.95, moveSpeed: 235, armor: 4.5, radius: 22, melee: true,
-    growth: { hp: 58, mp: 12, hpRegen: 0.35, mpRegen: 0.12, dmg: 4.6, armor: 0.45 },
+    // Ослабленный старт: первые волны должны ощущаться опаснее; скорость ниже, чтобы сапоги были полезны
+    hp: 600, mp: 150, hpRegen: 2.2, mpRegen: 1.1, dmg: 27, attackRange: 80,
+    attackInterval: 0.95, moveSpeed: 170, armor: 3.2, radius: 22, melee: true,
+    growth: { hp: 52, mp: 12, hpRegen: 0.30, mpRegen: 0.07, dmg: 4.4, armor: 0.42 },
     abilities: ['war_q', 'war_w', 'war_e', 'war_r'],
     statsText: ['Ближний бой', 'Много HP', 'Оглушение и рывок'],
   },
   archer: {
     id: 'archer', name: 'Лучник', role: 'Стрелок · Дальний бой', avatar: 'Л', color: '#4e9b5f',
     desc: 'Мастер дальнего боя. Хрупкий, но наносит огромный урон с расстояния и уходит от угрозы.',
-    hp: 500, mp: 220, hpRegen: 2.3, mpRegen: 2.8, dmg: 31, attackRange: 370,
-    attackInterval: 0.8, moveSpeed: 255, armor: 2, radius: 20, melee: false,
-    growth: { hp: 36, mp: 16, hpRegen: 0.22, mpRegen: 0.16, dmg: 4.4, armor: 0.25 },
+    hp: 400, mp: 190, hpRegen: 1.6, mpRegen: 1.3, dmg: 25, attackRange: 370,
+    attackInterval: 0.8, moveSpeed: 182, armor: 1.4, radius: 20, melee: false,
+    growth: { hp: 32, mp: 16, hpRegen: 0.18, mpRegen: 0.08, dmg: 4.2, armor: 0.22 },
     abilities: ['arc_q', 'arc_w', 'arc_e', 'arc_r'],
     statsText: ['Дальний бой', 'Высокий урон', 'Отскок и ливень стрел'],
   },
   mage: {
     id: 'mage', name: 'Маг', role: 'Заклинатель · Поддержка', avatar: 'М', color: '#5a7fd6',
     desc: 'Повелитель стихий. Сжигает толпы заклинаниями и лечится прямо в бою.',
-    hp: 450, mp: 330, hpRegen: 2.0, mpRegen: 4.6, dmg: 26, attackRange: 320,
-    attackInterval: 1.0, moveSpeed: 242, armor: 1.8, radius: 20, melee: false,
-    growth: { hp: 32, mp: 26, hpRegen: 0.2, mpRegen: 0.28, dmg: 3.6, armor: 0.22 },
+    hp: 360, mp: 260, hpRegen: 1.4, mpRegen: 1.9, dmg: 21, attackRange: 320,
+    attackInterval: 1.0, moveSpeed: 176, armor: 1.2, radius: 20, melee: false,
+    growth: { hp: 28, mp: 24, hpRegen: 0.16, mpRegen: 0.12, dmg: 3.4, armor: 0.20 },
     abilities: ['mag_q', 'mag_w', 'mag_e', 'mag_r'],
     statsText: ['Дальний бой', 'Мощные AoE', 'Лечение'],
   },
@@ -107,20 +110,20 @@ const GEAR = [
   { id: 'sword',   icon: '⚔', name: 'Меч силы',        price: 120, desc: '+9 к урону атак' },
   { id: 'ring',    icon: '💍', name: 'Кольцо регенерации', price: 100, desc: '+2.5 к восстановлению HP в секунду' },
   { id: 'armor',   icon: '🛡', name: 'Щит арены',      price: 110, desc: '+3 к броне' },
-  { id: 'boots',   icon: '👢', name: 'Сапоги скорости', price: 90,  desc: '+10% к скорости передвижения' },
+  { id: 'boots',   icon: '👢', name: 'Сапоги скорости', price: 90,  desc: '+12% к скорости передвижения' },
   { id: 'gloves',  icon: '🥊', name: 'Перчатки ярости', price: 110, desc: '+12% к скорости атаки' },
-  { id: 'crystal', icon: '🔮', name: 'Кристалл маны',  price: 90,  desc: '+40 к мане, +1.2 к регенерации маны' },
+  { id: 'crystal', icon: '🔮', name: 'Кристалл маны',  price: 90,  desc: '+45 к мане, +1.4 к регенерации маны' },
   { id: 'fang',    icon: '🦷', name: 'Клык вампира',   price: 140, desc: '+10% вампиризма (лечение от урона)' },
 ];
 
 /* ------------------------- Обычные враги ------------------------- */
 const CREEPS = {
-  melee:    { name: 'Пехотинец', color: '#9c453a', hp: 55,  dmg: 9,  interval: 1.15, range: 50,  speed: 118, radius: 17, gold: 6,  xp: 12, ranged: false },
-  ranged:   { name: 'Лучник',    color: '#8b7a35', hp: 40,  dmg: 11, interval: 1.35, range: 245, speed: 112, radius: 15, gold: 7,  xp: 14, ranged: true, projSpeed: 430 },
-  fast:     { name: 'Бешеный',   color: '#8a4b8f', hp: 44,  dmg: 7,  interval: 0.7,  range: 46,  speed: 178, radius: 14, gold: 8,  xp: 14, ranged: false },
-  brute:    { name: 'Громила',   color: '#7a5632', hp: 150, dmg: 18, interval: 1.5,  range: 58,  speed: 92,  radius: 24, gold: 13, xp: 26, ranged: false },
-  shaman:   { name: 'Шаман',     color: '#3f74b0', hp: 72,  dmg: 16, interval: 1.65, range: 300, speed: 104, radius: 17, gold: 12, xp: 22, ranged: true, projSpeed: 350 },
-  assassin: { name: 'Убийца',    color: '#2f9c8c', hp: 68,  dmg: 15, interval: 0.55, range: 48,  speed: 212, radius: 15, gold: 11, xp: 20, ranged: false },
+  melee:    { name: 'Пехотинец', color: '#9c453a', hp: 55,  dmg: 9,  interval: 1.15, range: 50,  speed: 124, radius: 17, gold: 6,  xp: 12, ranged: false },
+  ranged:   { name: 'Лучник',    color: '#8b7a35', hp: 40,  dmg: 11, interval: 1.35, range: 245, speed: 116, radius: 15, gold: 7,  xp: 14, ranged: true, projSpeed: 430 },
+  fast:     { name: 'Бешеный',   color: '#8a4b8f', hp: 44,  dmg: 7,  interval: 0.7,  range: 46,  speed: 188, radius: 14, gold: 8,  xp: 14, ranged: false },
+  brute:    { name: 'Громила',   color: '#7a5632', hp: 150, dmg: 18, interval: 1.5,  range: 58,  speed: 98,  radius: 24, gold: 13, xp: 26, ranged: false },
+  shaman:   { name: 'Шаман',     color: '#3f74b0', hp: 72,  dmg: 16, interval: 1.65, range: 300, speed: 108, radius: 17, gold: 12, xp: 22, ranged: true, projSpeed: 350 },
+  assassin: { name: 'Убийца',    color: '#2f9c8c', hp: 68,  dmg: 15, interval: 0.55, range: 48,  speed: 218, radius: 15, gold: 11, xp: 20, ranged: false },
 };
 
 /* ------------------------- Боссы ------------------------- */

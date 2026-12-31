@@ -14,7 +14,7 @@ function createHero(def, x, y) {
     x, y, radius: def.radius, facing: -Math.PI / 2,
     level: 1, xp: 0, xpNext: xpForLevel(1),
     maxHp: def.hp, hp: def.hp, maxMp: def.mp, mp: def.mp,
-    gold: 0, kills: 0,
+    gold: CONFIG.START_GOLD || 0, kills: 0,
     gear: { sword: 0, ring: 0, armor: 0, boots: 0, gloves: 0, crystal: 0, fang: 0 },
     potions: 0,
     cooldowns: [0, 0, 0, 0],
@@ -34,15 +34,15 @@ function createHero(def, x, y) {
 function computeStats(hero) {
   const d = hero.def, g = hero.gear, lv = hero.level - 1, b = hero.buffs;
   const maxHp = d.hp + d.growth.hp * lv;
-  const maxMp = d.mp + d.growth.mp * lv + g.crystal * 40;
+  const maxMp = d.mp + d.growth.mp * lv + g.crystal * 45;
   return {
     maxHp,
     maxMp,
     hpRegen: d.hpRegen + d.growth.hpRegen * lv + g.ring * 2.5,
-    mpRegen: d.mpRegen + d.growth.mpRegen * lv + g.crystal * 1.2,
+    mpRegen: d.mpRegen + d.growth.mpRegen * lv + g.crystal * 1.4,
     dmg: (d.dmg + d.growth.dmg * lv + g.sword * 9) * (b.warcry > 0 ? hero.warcryMul : 1),
     armor: d.armor + d.growth.armor * lv + g.armor * 3 + (b.warcry > 0 ? hero.warcryArmor : 0),
-    speed: d.moveSpeed * (1 + 0.10 * g.boots) * (b.fury > 0 ? 1.25 : 1) * (b.arcSpeed > 0 ? 1.3 : 1),
+    speed: d.moveSpeed * (1 + 0.12 * g.boots) * (b.fury > 0 ? 1.25 : 1) * (b.arcSpeed > 0 ? 1.3 : 1),
     atkInterval: d.attackInterval / ((1 + 0.12 * g.gloves) * (b.fury > 0 ? hero.furyAtk : 1) * (b.arcSpeed > 0 ? 1.15 : 1)),
     lifesteal: g.fang * 0.10 + (b.fury > 0 ? 0.25 : 0),
     dmgTaken: b.fury > 0 ? hero.furyTaken : 1,

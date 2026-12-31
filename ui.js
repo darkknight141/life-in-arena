@@ -13,6 +13,9 @@
   const sfx = new Sfx();
   const game = new Game(canvas, input, sfx);
 
+  // ПКМ нигде внутри игры не должна открывать контекстное меню браузера (в т.ч. по панелям HUD)
+  stage.addEventListener('contextmenu', (e) => e.preventDefault());
+
   const els = {
     menu: $('menu-overlay'), heroCards: $('hero-cards'), startBtn: $('start-btn'),
     hud: $('hud'),

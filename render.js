@@ -124,10 +124,12 @@ function getFloorCanvas() {
 
 function renderGame(ctx, game, time) {
   const cam = game.cam;
-  ctx.setTransform(2, 0, 0, 2, 0, 0);
-  ctx.clearRect(0, 0, CONFIG.VIEW_W, CONFIG.VIEW_H);
+  const z = cam.zoom || 1;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
 
   ctx.save();
+  ctx.setTransform(2 * z, 0, 0, 2 * z, 0, 0);
   ctx.translate(-cam.x + cam.sx, -cam.y + cam.sy);
 
   if (game.location === 'hideout') drawHideoutWorld(ctx, game, time);
@@ -146,12 +148,15 @@ function renderGame(ctx, game, time) {
 
   ctx.restore();
 
-  // экранная виньетка
+  // экранная виньетка (в экранных координатах, не зависит от зума)
+  ctx.save();
+  ctx.setTransform(2, 0, 0, 2, 0, 0);
   const vg = ctx.createRadialGradient(640, 360, 240, 640, 360, 760);
   vg.addColorStop(0, 'rgba(0,0,0,0)');
   vg.addColorStop(1, 'rgba(0,0,0,0.42)');
   ctx.fillStyle = vg;
   ctx.fillRect(0, 0, CONFIG.VIEW_W, CONFIG.VIEW_H);
+  ctx.restore();
 }
 
 function drawArenaWorld(ctx, game, time) {

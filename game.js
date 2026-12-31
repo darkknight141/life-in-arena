@@ -83,11 +83,11 @@ class Game {
     this.bossClearTimer = 0;
 
     this.hero.stats = computeStats(this.hero);
-    this.cam.setWorld(WORLDS.hideout.w, WORLDS.hideout.h);
+    this.cam.setWorld(WORLDS.hideout);
     this.cam.snapTo(this.hero.x, this.hero.y);
     this.state = 'playing';
     if (this.ui) this.ui.onGameStart();
-    this.toast('Ты в Hideout. Выбери способности («+») и жми «В бой»!', 'big', 3000);
+    this.toast('Ты в Hideout. У тебя ' + CONFIG.START_GOLD + ' золота — загляни в лавку, выбери способности («+») и жми «В бой»!', 'big', 3600);
   }
 
   /* Бочки-укрытия на большой арене: группы между точками спавна и центром */
@@ -338,7 +338,7 @@ class Game {
     const isBossWave = !!this.waveDef.boss;
     this.location = isBossWave ? 'boss' : 'arena';
     const bd = this.getBounds();
-    this.cam.setWorld(bd.w, bd.h);
+    this.cam.setWorld(bd);
 
     // герой появляется на стартовой точке локации (на основной арене — в центре)
     const sp = isBossWave ? CONFIG.BOSS_SPAWN : CONFIG.HERO_SPAWN;
@@ -436,7 +436,7 @@ class Game {
     // передышка: небольшое восстановление + ускоренная регенерация в Hideout
     hero.hp = Math.min(hero.maxHp, hero.hp + hero.maxHp * 0.15);
     hero.mp = Math.min(hero.maxMp, hero.mp + hero.maxMp * 0.15);
-    this.cam.setWorld(WORLDS.hideout.w, WORLDS.hideout.h);
+    this.cam.setWorld(WORLDS.hideout);
     this.cam.snapTo(hero.x, hero.y);
     this.nextWaveTimer = CONFIG.HIDEOUT_TIME;
     this.addRing(hero.x, hero.y, 140, 18, 0.55, '#9fe08a');
@@ -640,7 +640,7 @@ class Game {
       hero.gear[id]++;
       if (id === 'crystal') {
         const before = computeStats(hero);
-        hero.maxMp = before.maxMp; hero.mp = Math.min(hero.maxMp, hero.mp + 40);
+        hero.maxMp = before.maxMp; hero.mp = Math.min(hero.maxMp, hero.mp + 45);
       }
     }
     hero.gold -= item.price;

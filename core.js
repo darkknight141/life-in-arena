@@ -79,10 +79,12 @@ class Input {
     this.my = clamp((e.clientY - r.top) / r.height * CONFIG.VIEW_H, 0, CONFIG.VIEW_H);
   }
 
-  /* Обновить мировые координаты курсора по камере (вызывать каждый кадр) */
+  /* Обновить мировые координаты курсора по камере (вызывать каждый кадр).
+     Учитывает зум: cam.w = VIEW_W / zoom, на экране видно больше мира. */
   syncWorld(cam) {
-    this.worldX = this.mx + cam.x;
-    this.worldY = this.my + cam.y;
+    const z = cam.zoom || 1;
+    this.worldX = cam.x + this.mx / z;
+    this.worldY = cam.y + this.my / z;
   }
 
   isDown(...codes) { return codes.some((c) => this.keys.has(c)); }
@@ -94,14 +96,19 @@ class Input {
 class Camera {
   constructor() {
     this.x = 0; this.y = 0;
-    this.w = CONFIG.VIEW_W; this.h = CONFIG.VIEW_H;
+    this.zoom = CONFIG.ZOOM || 1;
+    this.w = CONFIG.VIEW_W / this.zoom; this.h = CONFIG.VIEW_H / this.zoom;
     this.shake = 0;
     this.sx = 0; this.sy = 0;
     // границы текущей локации
     this.worldW = CONFIG.WORLD_W; this.worldH = CONFIG.WORLD_H;
   }
-  setWorld(w, h) {
-    this.worldW = w; this.worldH = h;
+  /* world: { w, h, zoom } — размеры и зум текущей локации */
+  setWorld(world) {
+    this.worldW = world.w; this.worldH = world.h;
+    this.zoom = world.zoom || 1;
+    this.w = CONFIG.VIEW_W / this.zoom;
+    this.h = CONFIG.VIEW_H / this.zoom;
     this.clampPos();
   }
   clampPos() {

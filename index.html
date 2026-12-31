@@ -13,21 +13,6 @@
 
   <!-- ================= HUD ================= -->
   <div id="hud" class="hidden">
-    <div id="hero-panel" class="panel">
-      <div class="hero-head">
-        <div id="hero-avatar" class="avatar">В</div>
-        <div class="hero-id">
-          <div id="hero-name">Воин</div>
-          <div id="hero-level">Уровень 1</div>
-          <div id="skill-points" class="skill-points hidden">Очки умений: 1</div>
-        </div>
-      </div>
-      <div class="bar hp"><div id="hp-fill" class="fill"></div><span id="hp-text" class="bar-text"></span></div>
-      <div class="bar mp"><div id="mp-fill" class="fill"></div><span id="mp-text" class="bar-text"></span></div>
-      <div class="bar xp"><div id="xp-fill" class="fill"></div></div>
-      <div id="hero-stats" class="mini-stats"></div>
-    </div>
-
     <div id="wave-panel">
       <div id="wave-title">Волна 1 / 10</div>
       <div id="wave-sub">Приготовьтесь...</div>
@@ -48,7 +33,22 @@
 
     <div id="toasts"></div>
 
-    <div id="bottom-bar">
+    <div id="bottom-hud">
+      <div id="hero-panel">
+        <div id="hero-avatar" class="avatar">В</div>
+        <div class="hero-main">
+          <div class="hero-id">
+            <span id="hero-name">Воин</span>
+            <span id="hero-level">Уровень 1</span>
+            <span id="skill-points" class="skill-points hidden">Очки умений: 1</span>
+          </div>
+          <div class="bar hp"><div id="hp-fill" class="fill"></div><span id="hp-text" class="bar-text"></span></div>
+          <div class="bar mp"><div id="mp-fill" class="fill"></div><span id="mp-text" class="bar-text"></span></div>
+          <div class="bar xp"><div id="xp-fill" class="fill"></div></div>
+          <div id="hero-stats" class="mini-stats"></div>
+        </div>
+      </div>
+      <div class="hud-sep"></div>
       <div id="ability-bar">
         <div class="ability" data-slot="0" role="button" tabindex="0"><span class="key">Q</span><span class="glyph"></span><span class="cost"></span><span class="lvl"></span><div class="lock hidden"></div><button class="lvlup hidden" title="Вложить очко умений">+</button><div class="cd hidden"></div></div>
         <div class="ability" data-slot="1" role="button" tabindex="0"><span class="key">W</span><span class="glyph"></span><span class="cost"></span><span class="lvl"></span><div class="lock hidden"></div><button class="lvlup hidden" title="Вложить очко умений">+</button><div class="cd hidden"></div></div>
@@ -94,7 +94,7 @@
       </div>
     </div>
 
-    <div id="hint-bar">ПКМ — идти / атаковать (в т.ч. бочки) · Q W E R — способности · F — зелье · B — лавка · C / Пробел — к герою · Esc — пауза</div>
+    <div id="hint-bar">ПКМ — идти / атаковать · QWER — способности · F — зелье · B — лавка · C / Пробел — к герою · Esc — пауза · края экрана — скролл камеры</div>
   </div>
 
   <!-- ================= MENU ================= -->
