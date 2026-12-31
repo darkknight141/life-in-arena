@@ -237,21 +237,23 @@ html, body {
 #bottom-info .res.gold { font-size: 17px; }
 #bottom-info .btn { width: 128px; min-width: 128px; }
 
-/* --- hint bar (справа снизу, над инфо-блоком) --- */
-#hint-bar { position: absolute; right: 14px; bottom: 170px; width: 238px; font-size: 11px; color: rgba(220, 205, 172, .62); text-shadow: 0 1px 2px #000; text-align: right; line-height: 1.45; pointer-events: none; }
-
 /* --- пауза --- */
 #pause-overlay {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
   background: rgba(6, 5, 4, .72); backdrop-filter: blur(2px);
 }
-.pause-card { width: 440px; padding: 28px 30px 26px; text-align: center; }
-.pause-title { font-size: 46px; font-weight: 900; letter-spacing: 8px; color: #ffd86b; text-shadow: 0 3px 0 #3a270c, 0 0 26px rgba(255, 200, 90, .45); }
-.pause-sub { margin-top: 4px; font-size: 14px; color: #b9a988; }
-.pause-buttons { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 22px; }
-.pause-buttons .btn.big { padding: 11px 34px; font-size: 18px; width: 260px; }
+.pause-card { width: 560px; padding: 24px 30px 22px; text-align: center; }
+.pause-title { font-size: 44px; font-weight: 900; letter-spacing: 8px; color: #ffd86b; text-shadow: 0 3px 0 #3a270c, 0 0 26px rgba(255, 200, 90, .45); }
+.pause-sub { margin-top: 2px; font-size: 14px; color: #b9a988; }
+.pause-buttons { display: flex; flex-direction: row; justify-content: center; align-items: center; gap: 10px; margin-top: 16px; }
+.pause-buttons .btn.big { padding: 9px 26px; font-size: 17px; }
 .pause-buttons .btn small { font-size: 11px; font-weight: 600; opacity: .7; letter-spacing: .5px; text-transform: none; }
-.pause-buttons .btn:not(.big) { width: 260px; padding: 8px 14px; font-size: 14px; }
+.pause-buttons .btn:not(.big) { padding: 8px 16px; font-size: 14px; }
+.pause-controls {
+  margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(180, 150, 95, .3);
+  display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; text-align: left; font-size: 12px; color: #b9a988; line-height: 1.35;
+}
+.pause-controls b { color: #ffd86b; font-weight: 700; white-space: nowrap; text-align: right; }
 
 /* ============ menu ============ */
 #menu-overlay {

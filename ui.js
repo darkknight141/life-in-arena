@@ -29,7 +29,6 @@
     abilityBtns: Array.from(document.querySelectorAll('.ability[data-slot]')),
     potionBtn: $('potion-btn'), potionCount: $('potion-count'),
     shopPanel: $('shop-panel'), shopItems: $('shop-items'), shopBtn: $('shop-btn'), shopClose: $('shop-close'),
-    hintBar: $('hint-bar'),
     muteBtn: $('mute-btn'),
     minimap: $('minimap'),
     pause: $('pause-overlay'), pauseResume: $('pause-resume'), pauseMenu: $('pause-menu'),
@@ -268,7 +267,6 @@
       buildShop();
       els.shopPanel.classList.remove('hidden');
       els.shopBtn.classList.remove('hidden');
-      els.hintBar.classList.add('hidden');
       els.readyBtn.classList.remove('hidden');
       updateShopButtons();
     },
@@ -453,11 +451,10 @@
         return;
       }
       els.shopPanel.classList.toggle('hidden');
-      els.hintBar.classList.toggle('hidden', !els.shopPanel.classList.contains('hidden'));
       sfx.play('ui');
       if (!els.shopPanel.classList.contains('hidden')) updateShopButtons();
     },
-    closeShop() { els.shopPanel.classList.add('hidden'); els.hintBar.classList.remove('hidden'); },
+    closeShop() { els.shopPanel.classList.add('hidden'); },
 
     showVictory() {
       ui.closeShop();
