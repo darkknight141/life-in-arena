@@ -29,9 +29,8 @@
     abilityBtns: Array.from(document.querySelectorAll('.ability[data-slot]')),
     potionBtn: $('potion-btn'), potionCount: $('potion-count'),
     shopPanel: $('shop-panel'), shopItems: $('shop-items'), shopBtn: $('shop-btn'), shopClose: $('shop-close'),
-    muteBtn: $('mute-btn'),
     minimap: $('minimap'),
-    pause: $('pause-overlay'), pauseResume: $('pause-resume'), pauseMenu: $('pause-menu'),
+    pause: $('pause-overlay'), pauseResume: $('pause-resume'), pauseSound: $('pause-sound'), pauseMenu: $('pause-menu'),
     death: $('death-overlay'), deathSub: $('death-sub'),
     victory: $('victory-overlay'), victoryStats: $('victory-stats'), restartBtn: $('restart-btn'),
   };
@@ -101,6 +100,15 @@
   els.potionBtn.addEventListener('click', () => { if (game.state === 'playing' && !game.paused) usePotion(game); });
   els.pauseResume.addEventListener('click', () => { sfx.play('ui'); game.setPaused(false); });
   els.pauseMenu.addEventListener('click', () => { sfx.play('ui'); ui.returnToMenu(); });
+  function updateSoundLabel() {
+    els.pauseSound.textContent = sfx.enabled ? '🔊 Звук: вкл' : '🔇 Звук: выкл';
+  }
+  els.pauseSound.addEventListener('click', () => {
+    sfx.enabled = !sfx.enabled;
+    updateSoundLabel();
+    if (sfx.enabled) sfx.play('ui');
+  });
+  updateSoundLabel();
 
   els.abilityBtns.forEach((btn, i) => {
     btn.addEventListener('click', (e) => {
@@ -118,11 +126,6 @@
     btn.addEventListener('mouseleave', () => { if (game.previewSlot === i) game.previewSlot = null; });
   });
 
-  els.muteBtn.addEventListener('click', () => {
-    sfx.enabled = !sfx.enabled;
-    els.muteBtn.textContent = sfx.enabled ? '🔊' : '🔇';
-    if (sfx.enabled) sfx.play('ui');
-  });
   els.shopItems.addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-buy]');
     if (!btn) return;

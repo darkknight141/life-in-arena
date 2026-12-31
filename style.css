@@ -97,8 +97,6 @@ html, body {
 #boss-bar { margin-top: 8px; background: rgba(10, 8, 6, .8); border: 1px solid #7a3d2d; border-radius: 8px; padding: 6px 10px 8px; }
 #boss-name { font-size: 14px; font-weight: 800; color: #ffb59e; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 3px; text-shadow: 0 1px 2px #000; }
 
-/* --- top right --- */
-#top-right { position: absolute; right: 14px; top: 12px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 .res {
   display: flex; align-items: center; gap: 7px; min-width: 96px; justify-content: flex-end;
   padding: 4px 12px; border-radius: 8px; font-size: 15px; font-weight: 700; color: #f4e6c4;
@@ -106,7 +104,6 @@ html, body {
 }
 .res.gold { color: #ffd86b; font-size: 17px; }
 .res-ico { font-size: 14px; filter: drop-shadow(0 1px 1px #000); }
-#top-right .btn { min-width: 96px; }
 
 /* --- toasts --- */
 #toasts { position: absolute; left: 50%; top: 128px; transform: translateX(-50%); width: 640px; display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; }
@@ -245,7 +242,7 @@ html, body {
 .pause-card { width: 560px; padding: 24px 30px 22px; text-align: center; }
 .pause-title { font-size: 44px; font-weight: 900; letter-spacing: 8px; color: #ffd86b; text-shadow: 0 3px 0 #3a270c, 0 0 26px rgba(255, 200, 90, .45); }
 .pause-sub { margin-top: 2px; font-size: 14px; color: #b9a988; }
-.pause-buttons { display: flex; flex-direction: row; justify-content: center; align-items: center; gap: 10px; margin-top: 16px; }
+.pause-buttons { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; margin-top: 16px; }
 .pause-buttons .btn.big { padding: 9px 26px; font-size: 17px; }
 .pause-buttons .btn small { font-size: 11px; font-weight: 600; opacity: .7; letter-spacing: .5px; text-transform: none; }
 .pause-buttons .btn:not(.big) { padding: 8px 16px; font-size: 14px; }
