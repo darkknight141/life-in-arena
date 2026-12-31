@@ -50,7 +50,7 @@ function updateProjectile(game, p, dt) {
   p.trail.push({ x: p.x, y: p.y });
   if (p.trail.length > 8) p.trail.shift();
 
-  const wallMin = CONFIG.WALL, wallMaxX = CONFIG.WORLD_W - CONFIG.WALL, wallMaxY = CONFIG.WORLD_H - CONFIG.WALL;
+  const bd = game.getBounds(), W = bd.wall, wallMin = bd.wall, wallMaxX = bd.w - bd.wall, wallMaxY = bd.h - bd.wall;
 
   if (p.team === 'hero') {
     for (const c of game.creeps) {

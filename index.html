@@ -74,6 +74,17 @@
       <div id="death-sub">Возрождение через 3.0 с</div>
     </div>
 
+    <div id="pause-overlay" class="hidden">
+      <div class="pause-card panel">
+        <div class="pause-title">ПАУЗА</div>
+        <div class="pause-sub">Волна остановлена. Можно выдохнуть.</div>
+        <div class="pause-buttons">
+          <button id="pause-resume" class="btn big">Продолжить <small>Esc</small></button>
+          <button id="pause-menu" class="btn">Выйти в меню</button>
+        </div>
+      </div>
+    </div>
+
     <div id="victory-overlay" class="hidden">
       <div class="victory-card panel">
         <div class="victory-title">🏆 Арена покорена!</div>
@@ -83,7 +94,7 @@
       </div>
     </div>
 
-    <div id="hint-bar">ПКМ — идти / атаковать (в т.ч. бочки) · Q W E R — способности · F — зелье · B — лавка · C / Пробел — к герою · экран — скролл камеры</div>
+    <div id="hint-bar">ПКМ — идти / атаковать (в т.ч. бочки) · Q W E R — способности · F — зелье · B — лавка · C / Пробел — к герою · Esc — пауза</div>
   </div>
 
   <!-- ================= MENU ================= -->
@@ -99,6 +110,7 @@
         <span><b>F</b> — зелье</span>
         <span><b>B</b> — лавка (в Hideout)</span>
         <span><b>C</b> — к герою</span>
+        <span><b>Esc</b> — пауза</span>
         <span><b>края экрана</b> — скролл камеры</span>
       </div>
       <button id="start-btn" class="btn big">В бой!</button>

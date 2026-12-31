@@ -467,8 +467,9 @@ function updateBossAbilities(game, c, dt) {
       if (adds < 7) {
         for (let i = 0; i < 2; i++) {
           const a = rand(0, TAU);
-          const nx = clamp(c.x + Math.cos(a) * 70, CONFIG.WALL + 30, CONFIG.WORLD_W - CONFIG.WALL - 30);
-          const ny = clamp(c.y + Math.sin(a) * 70, CONFIG.WALL + 30, CONFIG.WORLD_H - CONFIG.WALL - 30);
+          const bd = game.getBounds();
+          const nx = clamp(c.x + Math.cos(a) * 70, bd.wall + 30, bd.w - bd.wall - 30);
+          const ny = clamp(c.y + Math.sin(a) * 70, bd.wall + 30, bd.h - bd.wall - 30);
           const add = createCreep(game, 'melee', nx, ny, c.wave, c.gate, { custom: { hp: CREEPS.melee.hp * waveHpMul(c.wave) * 0.9, dmg: CREEPS.melee.dmg * waveDmgMul(c.wave), name: 'Змеиный страж', color: '#4fae7f' } });
           game.creeps.push(add);
           game.addRing(nx, ny, 6, 44, 0.4, '#8be07a');
@@ -489,8 +490,9 @@ function updateBossAbilities(game, c, dt) {
       c.castAnim = 0.6;
       for (let i = 0; i < 2; i++) {
         const a = rand(0, TAU);
-        const nx = clamp(c.x + Math.cos(a) * 90, CONFIG.WALL + 40, CONFIG.WORLD_W - CONFIG.WALL - 40);
-        const ny = clamp(c.y + Math.sin(a) * 90, CONFIG.WALL + 40, CONFIG.WORLD_H - CONFIG.WALL - 40);
+        const bd = game.getBounds();
+        const nx = clamp(c.x + Math.cos(a) * 90, bd.wall + 40, bd.w - bd.wall - 40);
+        const ny = clamp(c.y + Math.sin(a) * 90, bd.wall + 40, bd.h - bd.wall - 40);
         const img = createCreep(game, 'melee', nx, ny, c.wave, c.gate, {
           custom: { hp: c.maxHp * 0.18, dmg: c.dmg * 0.38, isImage: true, name: 'Иллюзия', color: '#e6a85a' },
         });

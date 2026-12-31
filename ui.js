@@ -28,6 +28,7 @@
     shopPanel: $('shop-panel'), shopItems: $('shop-items'), shopBtn: $('shop-btn'), shopClose: $('shop-close'),
     muteBtn: $('mute-btn'),
     minimap: $('minimap'),
+    pause: $('pause-overlay'), pauseResume: $('pause-resume'), pauseMenu: $('pause-menu'),
     death: $('death-overlay'), deathSub: $('death-sub'),
     victory: $('victory-overlay'), victoryStats: $('victory-stats'), restartBtn: $('restart-btn'),
   };
@@ -54,7 +55,7 @@
 
       const abilitiesHtml = h.abilities.map((aid, i) => {
         const a = ABILITIES[aid];
-        const lock = a.minHeroLevel > 1 ? ' <b style="color:#ffb066;font-weight:600">(с ' + a.minHeroLevel + ' ур.)</b>' : '';
+        const lock = a.ult ? ' <b style="color:#ffb066;font-weight:600">(ульта, с 6 ур.)</b>' : '';
         return '<div class="hc-ab"><span class="k">' + 'QWER'[i] + '</span><div><span class="an">' + a.name + '</span>' + lock + ' <span class="ad">— ' + a.desc + '</span></div></div>';
       }).join('');
 
@@ -94,18 +95,20 @@
   els.shopBtn.addEventListener('click', () => ui.toggleShop());
   els.shopClose.addEventListener('click', () => ui.closeShop());
   els.readyBtn.addEventListener('click', () => ui.tryStartWave());
-  els.potionBtn.addEventListener('click', () => { if (game.state === 'playing') usePotion(game); });
+  els.potionBtn.addEventListener('click', () => { if (game.state === 'playing' && !game.paused) usePotion(game); });
+  els.pauseResume.addEventListener('click', () => { sfx.play('ui'); game.setPaused(false); });
+  els.pauseMenu.addEventListener('click', () => { sfx.play('ui'); ui.returnToMenu(); });
 
   els.abilityBtns.forEach((btn, i) => {
     btn.addEventListener('click', (e) => {
       if (e.target.closest('.lvlup')) return;
-      if (game.state !== 'playing' || !game.hero || game.hero.dead) return;
+      if (game.state !== 'playing' || game.paused || !game.hero || game.hero.dead) return;
       castAbility(game, game.hero, i);
     });
     const plus = btn.querySelector('.lvlup');
     plus.addEventListener('click', (e) => {
       e.stopPropagation();
-      if (game.state !== 'playing' || !game.hero) return;
+      if (game.state !== 'playing' || game.paused || !game.hero) return;
       if (learnAbility(game, game.hero, i)) { ui.updateHud(performance.now()); }
     });
     btn.addEventListener('mouseenter', () => { if (game.state === 'playing') game.previewSlot = i; });
@@ -147,8 +150,9 @@
     mctx.fillRect(0, 0, cw, ch);
 
     // поле
+    const bgCol = game.location === 'arena' ? '#3a3128' : (game.location === 'boss' ? '#33261f' : '#4a3726');
     const innerW = (b.w - 2 * b.wall) * scale, innerH = (b.h - 2 * b.wall) * scale;
-    mctx.fillStyle = game.location === 'arena' ? '#3a3128' : '#4a3726';
+    mctx.fillStyle = bgCol;
     mctx.fillRect(X(b.wall), Y(b.wall), innerW, innerH);
     // стены
     mctx.strokeStyle = '#17120e';
@@ -156,31 +160,39 @@
     mctx.strokeRect(X(b.wall / 2), Y(b.wall / 2), (b.w - b.wall) * scale, (b.h - b.wall) * scale);
 
     if (game.location === 'arena') {
-      // ворота-спавны
-      mctx.fillStyle = '#ff8a3c';
-      for (const g of CONFIG.GATES) {
+      // точки спавна: активные на следующей волне — яркие, остальные приглушены
+      const active = activeGateCount(Math.min(CONFIG.TOTAL_WAVES, game.wave + 1));
+      CONFIG.GATES.forEach((g, i) => {
+        mctx.fillStyle = i < active ? '#ff8a3c' : 'rgba(160,120,90,0.35)';
         if (g.dir === Math.PI / 2) mctx.fillRect(X(g.x - g.spread), Y(b.wall) - 2, g.spread * 2 * scale, 4);
         else mctx.fillRect(X(b.wall) - 2, Y(g.y - g.spread), 4, g.spread * 2 * scale);
-      }
+      });
       // центр арены
-      mctx.strokeStyle = 'rgba(200,170,110,0.35)'; mctx.lineWidth = 1;
-      mctx.beginPath(); mctx.arc(X(b.w / 2), Y(b.h / 2), 44 * scale * 2.2, 0, TAU); mctx.stroke();
+      mctx.strokeStyle = 'rgba(200,170,110,0.4)'; mctx.lineWidth = 1;
+      mctx.beginPath(); mctx.arc(X(b.w / 2), Y(b.h / 2), 90 * scale, 0, TAU); mctx.stroke();
       // бочки
       mctx.fillStyle = '#b98544';
       for (const br of game.barrels) { if (!br.dead) mctx.fillRect(X(br.x) - 1, Y(br.y) - 1, 2.4, 2.4); }
-      // крипы
-      for (const c of game.creeps) {
-        if (c.dead) continue;
-        const r = c.isBoss ? 5 : (c.kind === 'boss' ? 4.5 : 2.3);
-        mctx.fillStyle = c.isBoss ? '#ffd86b' : '#ff5a44';
-        mctx.beginPath(); mctx.arc(X(c.x), Y(c.y), r, 0, TAU); mctx.fill();
-        if (c.isBoss) { mctx.strokeStyle = '#ff3a20'; mctx.lineWidth = 1.5; mctx.beginPath(); mctx.arc(X(c.x), Y(c.y), r + 2.5, 0, TAU); mctx.stroke(); }
-      }
+    } else if (game.location === 'boss') {
+      const col = game.boss ? game.boss.color : '#b23a2a';
+      mctx.strokeStyle = rgba(col, 0.7); mctx.lineWidth = 1.5;
+      mctx.beginPath(); mctx.arc(X(b.w / 2), Y(b.h / 2), 430 * scale, 0, TAU); mctx.stroke();
     } else {
       // Hideout: костёр, лавка, портал
       mctx.fillStyle = '#ff9a3c'; mctx.beginPath(); mctx.arc(X(700), Y(232), 4, 0, TAU); mctx.fill();
       mctx.fillStyle = '#ffd86b'; mctx.fillRect(X(1050) - 5, Y(250) - 3, 10, 6);
       mctx.fillStyle = '#ffb066'; mctx.beginPath(); mctx.arc(X(700), Y(692), 4, 0, TAU); mctx.fill();
+    }
+
+    if (game.location !== 'hideout') {
+      // крипы
+      for (const c of game.creeps) {
+        if (c.dead) continue;
+        const r = c.isBoss ? 5 : 2.4;
+        mctx.fillStyle = c.isBoss ? '#ffd86b' : '#ff5a44';
+        mctx.beginPath(); mctx.arc(X(c.x), Y(c.y), r, 0, TAU); mctx.fill();
+        if (c.isBoss) { mctx.strokeStyle = '#ff3a20'; mctx.lineWidth = 1.5; mctx.beginPath(); mctx.arc(X(c.x), Y(c.y), r + 2.5, 0, TAU); mctx.stroke(); }
+      }
     }
 
     // герой
@@ -219,6 +231,7 @@
       els.menu.classList.add('hidden');
       els.victory.classList.add('hidden');
       els.death.classList.add('hidden');
+      els.pause.classList.add('hidden');
       els.toasts.innerHTML = '';
       els.bossBar.classList.add('hidden');
       ui.closeShop();
@@ -305,8 +318,9 @@
           : 'Передышка: закупись в лавке и жми «В бой»';
       } else {
         const waveNum = game.wave || 1;
-        wTitle = 'ВОЛНА ' + waveNum + ' / ' + CONFIG.TOTAL_WAVES;
+        wTitle = 'ВОЛНА ' + waveNum + ' / ' + CONFIG.TOTAL_WAVES + (game.location === 'boss' ? ' · БОСС' : '');
         if (game.state === 'victory') sub = 'Арена покорена!';
+        else if (game.bossClearTimer > 0) sub = 'Босс повержен! Возвращение в Hideout...';
         else {
           const left = (game.waveSpawns.length - game.spawnIdx) + game.creeps.length;
           sub = 'Осталось врагов: ' + left;
@@ -316,7 +330,7 @@
       if (ui._last.sub !== sub) { ui._last.sub = sub; els.waveSub.textContent = sub; }
 
       // босс
-      const hasBoss = !!(game.boss && !game.boss.dead && game.location === 'arena');
+      const hasBoss = !!(game.boss && !game.boss.dead && game.location !== 'hideout');
       if (els.wavePanel) els.wavePanel.classList.toggle('has-boss', hasBoss);
       if (hasBoss) {
         if (els.bossBar.classList.contains('hidden')) els.bossBar.classList.remove('hidden');
@@ -339,7 +353,8 @@
         const learnable = canLearnAbility(hero, i);
 
         const lvlEl = btn.querySelector('.lvl');
-        const lvlTxt = lv > 0 ? 'ур.' + lv : '';
+        const maxRank = abilityMaxRank(meta);
+        const lvlTxt = lv > 0 ? 'р.' + lv : '';
         if (lvlEl.textContent !== lvlTxt) lvlEl.textContent = lvlTxt;
 
         btn.classList.toggle('unlearned', lv <= 0);
@@ -350,10 +365,11 @@
           (def.id === 'archer' && i === 2 && hero.buffs.arcSpeed > 0));
         btn.classList.toggle('active-buff', !!buffSlot);
 
-        // замок / «не изучено»
+        // замок / «не изучено» (пока способность не изучена)
         const lockEl = btn.querySelector('.lock');
+        const req1 = abilityRankReq(meta, 1);
         let lockTxt = '';
-        if (lv <= 0) lockTxt = hero.level < meta.minHeroLevel ? '🔒 ' + meta.minHeroLevel + ' ур.' : 'не изучено';
+        if (lv <= 0) lockTxt = hero.level < req1 ? '🔒 ' + req1 + ' ур.' : 'не изучено';
         if (ui._last['lock' + i] !== lockTxt) {
           ui._last['lock' + i] = lockTxt;
           lockEl.textContent = lockTxt;
@@ -374,9 +390,9 @@
           cdEl.classList.add('hidden');
         }
 
-        // подсказка
-        const title = meta.name + ' [' + 'QWER'[i] + '] — ур. ' + lv + '/' + meta.maxLevel +
-          (meta.minHeroLevel > 1 ? ' (открывается с ' + meta.minHeroLevel + ' ур. героя)' : '') +
+        // подсказка (Dota 2-стиль: ранг и когда откроется следующий)
+        const nextTxt = lv < maxRank ? ' · след. ранг на ' + abilityRankReq(meta, lv + 1) + ' ур. героя' : ' · макс. ранг';
+        const title = meta.name + ' [' + 'QWER'[i] + '] — ранг ' + lv + '/' + maxRank + nextTxt +
           ' · мана ' + meta.cost + ' · КД ' + meta.cd + ' с' + (meta.range > 0 ? ' · дальность ' + meta.range : '') + '. ' + meta.desc;
         if (ui._last['title' + i] !== title) { ui._last['title' + i] = title; btn.title = title; }
       }
@@ -405,8 +421,27 @@
     onTargetChange() {},
     onShopChange() { updateShopButtons(); },
 
+    isShopOpen() { return !els.shopPanel.classList.contains('hidden'); },
+
+    onPauseChange(paused) {
+      els.pause.classList.toggle('hidden', !paused);
+    },
+
+    returnToMenu() {
+      game.setPaused(false);
+      game.state = 'menu';
+      els.pause.classList.add('hidden');
+      els.hud.classList.add('hidden');
+      els.death.classList.add('hidden');
+      els.victory.classList.add('hidden');
+      els.menu.classList.remove('hidden');
+      els.toasts.innerHTML = '';
+      ui.closeShop();
+    },
+
     toggleShop() {
       if (game.state !== 'playing') return;
+      if (game.paused) return;
       if (game.location !== 'hideout') {
         sfx.play('error');
         ui.toast('Лавка работает только в Hideout!', 'bad', 1400);
@@ -481,7 +516,7 @@
     last = now;
     game.update(dt);
     if (game.state !== 'menu') {
-      renderGame(ctx, game, now / 1000);
+      renderGame(ctx, game, game.time);
       ui.updateHud(now);
     }
     requestAnimationFrame(frame);

@@ -179,7 +179,11 @@ html, body {
 }
 
 /* очки умений в панели героя */
-.skill-points { margin-top: 3px; font-size: 11.5px; font-weight: 800; color: #ffd86b; text-shadow: 0 1px 2px #000; animation: lvlupPulse 1.3s ease-in-out infinite; }
+.skill-points { margin-top: 3px; font-size: 11.5px; font-weight: 800; color: #ffd86b; text-shadow: 0 1px 2px #000; animation: spPulse 1.3s ease-in-out infinite; }
+@keyframes spPulse {
+  0%, 100% { color: #ffd86b; text-shadow: 0 1px 2px #000; }
+  50% { color: #fff3c4; text-shadow: 0 0 10px rgba(255, 216, 107, .95), 0 1px 2px #000; }
+}
 
 /* кнопка «В бой» в Hideout */
 #ready-btn { margin-top: 10px; padding: 10px 34px; font-size: 19px; animation: readyPulse 1.5s ease-in-out infinite; }
@@ -189,8 +193,8 @@ html, body {
   50% { box-shadow: 0 2px 0 #1a1209, 0 0 26px rgba(255, 210, 100, .8); }
 }
 
-/* миникарта справа снизу */
-#minimap-panel { position: absolute; right: 14px; bottom: 100px; padding: 5px; }
+/* миникарта слева снизу */
+#minimap-panel { position: absolute; left: 14px; bottom: 16px; padding: 5px; }
 #minimap { display: block; width: 214px; height: 146px; border-radius: 6px; cursor: pointer; background: #0b0907; }
 
 /* --- shop --- */
@@ -225,8 +229,21 @@ html, body {
 #victory-stats div { display: flex; justify-content: space-between; padding: 6px 10px; background: rgba(45, 36, 24, .65); border-radius: 7px; font-size: 14px; color: #cbbd9e; }
 #victory-stats b { color: #ffe3a1; }
 
-/* --- hint bar --- */
-#hint-bar { position: absolute; left: 14px; bottom: 16px; font-size: 11.5px; color: rgba(220, 205, 172, .62); text-shadow: 0 1px 2px #000; max-width: 300px; line-height: 1.45; }
+/* --- hint bar (над панелью способностей, по центру) --- */
+#hint-bar { position: absolute; left: 50%; transform: translateX(-50%); bottom: 104px; font-size: 11.5px; color: rgba(220, 205, 172, .62); text-shadow: 0 1px 2px #000; max-width: 660px; text-align: center; line-height: 1.4; pointer-events: none; }
+
+/* --- пауза --- */
+#pause-overlay {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  background: rgba(6, 5, 4, .72); backdrop-filter: blur(2px);
+}
+.pause-card { width: 440px; padding: 28px 30px 26px; text-align: center; }
+.pause-title { font-size: 46px; font-weight: 900; letter-spacing: 8px; color: #ffd86b; text-shadow: 0 3px 0 #3a270c, 0 0 26px rgba(255, 200, 90, .45); }
+.pause-sub { margin-top: 4px; font-size: 14px; color: #b9a988; }
+.pause-buttons { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 22px; }
+.pause-buttons .btn.big { padding: 11px 34px; font-size: 18px; width: 260px; }
+.pause-buttons .btn small { font-size: 11px; font-weight: 600; opacity: .7; letter-spacing: .5px; text-transform: none; }
+.pause-buttons .btn:not(.big) { width: 260px; padding: 8px 14px; font-size: 14px; }
 
 /* ============ menu ============ */
 #menu-overlay {

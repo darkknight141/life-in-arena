@@ -12,7 +12,10 @@ class Game {
     this.ui = null;
     this.cam = new Camera();
     this.state = 'menu';         // menu | playing | victory
-    this.location = 'hideout';   // hideout | arena
+    this.location = 'hideout';   // hideout | arena | boss
+    this.time = 0;               // игровое время для анимаций (стоит на паузе)
+    this.paused = false;
+    this.bossClearTimer = 0;     // задержка после смерти босса перед возвратом в Hideout
 
     this.hero = null;
     this.creeps = [];
@@ -75,6 +78,9 @@ class Game {
     this.holdTimer = 0;
     this.previewSlot = null;
     this.location = 'hideout';
+    this.paused = false;
+    this.time = 0;
+    this.bossClearTimer = 0;
 
     this.hero.stats = computeStats(this.hero);
     this.cam.setWorld(WORLDS.hideout.w, WORLDS.hideout.h);
@@ -84,15 +90,20 @@ class Game {
     this.toast('Ты в Hideout. Выбери способности («+») и жми «В бой»!', 'big', 3000);
   }
 
+  /* Бочки-укрытия на большой арене: группы между точками спавна и центром */
   buildBarrels() {
     const add = (x, y) => this.barrels.push(createBarrel(this, x, y));
-    // «склад» в левом верхнем углу — как в оригинале
-    for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) add(250 + c * 58, 230 + r * 58);
-    // другие группы-укрытия по арене
     const groups = [
-      [1860, 300, 3, 2], [2060, 740, 2, 2], [360, 1230, 3, 2],
-      [1500, 1170, 2, 2], [1010, 250, 2, 2], [1730, 1240, 2, 1],
-      [720, 880, 2, 2], [1640, 760, 2, 2],
+      [700, 760, 4, 3],      // большая группа между верхними/левыми спавнами и центром
+      [1160, 520, 3, 2],
+      [520, 1240, 2, 2],
+      [1350, 980, 2, 2],
+      [2200, 1000, 3, 2],
+      [2600, 1650, 2, 2],
+      [900, 1760, 2, 2],
+      [2900, 650, 2, 2],
+      [1840, 1880, 1, 3],
+      [3180, 1300, 1, 3],
     ];
     for (const [gx, gy, cols, rows] of groups) {
       for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) add(gx + c * 58, gy + r * 58);
@@ -100,8 +111,24 @@ class Game {
   }
 
   /* ------------------------- Ввод ------------------------- */
+  setPaused(v) {
+    if (this.state !== 'playing') return;
+    if (this.paused === v) return;
+    this.paused = v;
+    if (this.paused) this.input.rightDown = false;
+    if (this.ui) this.ui.onPauseChange(this.paused);
+  }
+
   handleKey(code) {
     if (this.state !== 'playing') return;
+    // Esc: пауза / снять паузу; если открыта лавка — сначала закрыть её
+    if (code === 'Escape') {
+      if (this.paused) { this.setPaused(false); return; }
+      if (this.ui.isShopOpen()) { this.ui.closeShop(); return; }
+      this.setPaused(true);
+      return;
+    }
+    if (this.paused) return;
     const hero = this.hero;
     const map = { KeyQ: 0, KeyW: 1, KeyE: 2, KeyR: 3 };
     if (code in map) {
@@ -110,8 +137,6 @@ class Game {
       if (hero) usePotion(this);
     } else if (code === 'KeyB') {
       this.ui.toggleShop();
-    } else if (code === 'Escape') {
-      this.ui.closeShop();
     } else if (code === 'Enter' || code === 'NumpadEnter') {
       if (this.location === 'hideout') this.ui.tryStartWave();
     } else if (code === 'Space') {
@@ -128,7 +153,7 @@ class Game {
   }
 
   handleMouseDown(btn) {
-    if (this.state !== 'playing') return;
+    if (this.state !== 'playing' || this.paused) return;
     this.input.syncWorld(this.cam);
     if (btn === 0) {
       const c = this.enemyAt(this.input.worldX, this.input.worldY);
@@ -142,7 +167,7 @@ class Game {
 
   /* Ближайшая цель под курсором: крип, босс или бочка */
   enemyAt(wx, wy) {
-    if (this.location !== 'arena') return null;
+    if (this.location === 'hideout') return null;
     let best = null, bestD = Infinity;
     for (const c of this.creeps) {
       if (c.dead) continue;
@@ -181,8 +206,9 @@ class Game {
 
   /* ------------------------- Главный цикл ------------------------- */
   update(dt) {
-    if (this.state === 'menu') return;
+    if (this.state === 'menu' || this.paused) return;
     dt = Math.min(dt, 0.05);
+    this.time += dt;
     this.input.syncWorld(this.cam);
 
     if (this.state === 'playing') {
@@ -190,7 +216,7 @@ class Game {
       const hero = this.hero;
 
       // скролл камеры у краёв экрана (как в WC3); камера больше не привязана к герою
-      const scrolling = this.cam.edgeScroll(dt, this.input, true);
+      this.cam.edgeScroll(dt, this.input, true);
 
       // удержание ПКМ — герой продолжает идти/атаковать за курсором
       if (this.input.rightDown) {
@@ -208,7 +234,8 @@ class Game {
         if (hero.respawn <= 0) this.respawnHero();
       }
 
-      if (this.location === 'arena') {
+      if (this.location !== 'hideout') {
+        // бой: основная арена или арена босса
         for (const c of this.creeps) updateCreep(this, c, dt);
         separateUnits(this);
         for (const b of this.barrels) updateBarrel(b, dt);
@@ -223,6 +250,16 @@ class Game {
         }
 
         this.updateWaves(dt);
+
+        // босс повержен — короткая пауза, призывы исчезают, волна засчитана
+        if (this.bossClearTimer > 0) {
+          this.bossClearTimer -= dt;
+          if (this.bossClearTimer <= 0) {
+            this.bossClearTimer = 0;
+            this.clearSummons();
+            this.completeWave();
+          }
+        }
 
         if (this.creeps.some((c) => c.dead)) this.creeps = this.creeps.filter((c) => !c.dead);
         if (this.barrels.some((b) => b.dead)) this.barrels = this.barrels.filter((b) => !b.dead);
@@ -252,9 +289,25 @@ class Game {
     this.cam.update(dt);
   }
 
+  /* Уничтожить оставшихся призывов босса (без награды) */
+  clearSummons() {
+    for (const c of this.creeps) {
+      if (c.dead) continue;
+      c.dead = true;
+      for (let i = 0; i < 8; i++) {
+        const a = rand(0, TAU), sp = rand(30, 130);
+        this.particles.push({ x: c.x, y: c.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rand(0.3, 0.6), maxLife: 0.6, size: rand(3, 6), color: c.color, glow: true });
+      }
+      this.addRing(c.x, c.y, 6, c.radius * 2.4, 0.35, c.color);
+    }
+    this.creeps = [];
+    this.projectiles = [];
+    this.boss = null;
+  }
+
   /* ------------------------- Волны ------------------------- */
   updateWaves(dt) {
-    if (this.victoryTimer > 0) return;
+    if (this.victoryTimer > 0 || this.bossClearTimer > 0) return;
     if (this.waveState !== 'wave') return;
 
     this.waveTime += dt;
@@ -278,12 +331,19 @@ class Game {
     this.waveTime = 0;
     this.waveState = 'wave';
     this.nextWaveTimer = null;
+    this.bossClearTimer = 0;
+    this.boss = null;
 
-    // переход из Hideout на арену: герой появляется в центре
-    this.location = 'arena';
-    this.cam.setWorld(WORLDS.arena.w, WORLDS.arena.h);
-    hero.x = CONFIG.HERO_SPAWN.x;
-    hero.y = CONFIG.HERO_SPAWN.y;
+    // обычная волна — на основной арене, босс — на отдельной локации
+    const isBossWave = !!this.waveDef.boss;
+    this.location = isBossWave ? 'boss' : 'arena';
+    const bd = this.getBounds();
+    this.cam.setWorld(bd.w, bd.h);
+
+    // герой появляется на стартовой точке локации (на основной арене — в центре)
+    const sp = isBossWave ? CONFIG.BOSS_SPAWN : CONFIG.HERO_SPAWN;
+    hero.x = sp.x;
+    hero.y = sp.y;
     hero.facing = -Math.PI / 2;
     hero.moveTarget = null;
     hero.attackTarget = null;
@@ -297,7 +357,7 @@ class Game {
     if (this.ui) this.ui.onEnterArena();
 
     if (this.waveDef.boss) {
-      this.toast('Волна ' + n + ' — ' + this.waveDef.name + '!', 'boss', 2600);
+      this.toast('Волна ' + n + ' — БОСС: ' + this.waveDef.name + '!', 'boss', 2600);
       this.sfx.play('boss');
     } else {
       this.toast('Волна ' + n + ': ' + this.waveDef.name, 'big', 1800);
@@ -307,23 +367,23 @@ class Game {
   }
 
   spawnFromWave(entry) {
-    const gate = CONFIG.GATES[entry.gate % CONFIG.GATES.length];
     const isBoss = !!BOSSES[entry.type];
     const W = CONFIG.WALL;
     let x, y;
-    if (gate.dir === Math.PI / 2) {
-      // верхние ворота: спавн сверху, левее центра
-      if (isBoss) { x = gate.x; y = W + 56; }
-      else {
-        x = clamp(gate.x + rand(-gate.spread, gate.spread), W + 40, 1000);
-        y = W + 44 + rand(0, 26);
-      }
+    if (this.location === 'boss') {
+      // арена босса: босс появляется сверху по центру
+      x = CONFIG.BOSS_BOSS_SPAWN.x;
+      y = CONFIG.BOSS_BOSS_SPAWN.y;
     } else {
-      // левые ворота: спавн слева, выше центра
-      if (isBoss) { x = W + 56; y = gate.y; }
-      else {
+      const gate = CONFIG.GATES[entry.gate % CONFIG.GATES.length];
+      if (gate.dir === Math.PI / 2) {
+        // верхние ворота: спавн сверху
+        x = isBoss ? gate.x : gate.x + rand(-gate.spread, gate.spread);
+        y = W + 44 + rand(0, 26);
+      } else {
+        // левые ворота: спавн слева
         x = W + 44 + rand(0, 26);
-        y = clamp(gate.y + rand(-gate.spread, gate.spread), W + 40, 640);
+        y = isBoss ? gate.y : gate.y + rand(-gate.spread, gate.spread);
       }
     }
     const c = createCreep(this, entry.type, x, y, this.wave, entry.gate);
@@ -341,7 +401,10 @@ class Game {
   }
 
   completeWave() {
-    const bonus = 25 + this.wave * 9;
+    if (this.waveState !== 'wave') return;
+    this.waveState = 'done';
+    this.bossClearTimer = 0;
+    const bonus = 25 + this.wave * 12;
     this.hero.gold += bonus;
     this.sfx.play('coin');
     this.toast('Волна ' + this.wave + ' зачищена! +' + bonus + ' золота', 'good', 2000);
@@ -437,6 +500,7 @@ class Game {
         this.toast(c.name + ' повержен!', 'big', 2600);
         this.ui.onBossChange();
         if (c.type === 'boss3') this.victoryTimer = 1.7;
+        else this.bossClearTimer = 1.3;   // призывы исчезнут, волна засчитается
       }
     }
     this.ui.onWaveChange();
@@ -461,7 +525,7 @@ class Game {
   damageHero(amount, source, opts) {
     opts = opts || {};
     const hero = this.hero;
-    if (!hero || hero.dead || hero.invuln > 0 || this.location !== 'arena') return;
+    if (!hero || hero.dead || hero.invuln > 0 || this.location === 'hideout') return;
 
     const armor = hero.stats ? hero.stats.armor : 0;
     const red = armor * 0.06 / (1 + armor * 0.06);
@@ -509,17 +573,19 @@ class Game {
 
   respawnHero() {
     const hero = this.hero;
-    if (this.location !== 'arena') { hero.dead = false; hero.hp = hero.maxHp; return; }
+    if (this.location === 'hideout') { hero.dead = false; hero.hp = hero.maxHp; return; }
     hero.dead = false;
     hero.hp = hero.maxHp;
     hero.mp = hero.maxMp;
     hero.invuln = 2.5;
-    hero.x = CONFIG.HERO_SPAWN.x;
-    hero.y = CONFIG.HERO_SPAWN.y;
+    const sp = this.location === 'boss' ? CONFIG.BOSS_SPAWN : CONFIG.HERO_SPAWN;
+    hero.x = sp.x;
+    hero.y = sp.y;
     hero.facing = -Math.PI / 2;
     this.addRing(hero.x, hero.y, 150, 12, 0.5, '#8ff09a');
     this.sfx.play('heal');
-    this.toast('Герой возрождён в центре арены!', 'good', 1600);
+    this.toast('Герой возрождён!', 'good', 1600);
+    this.cam.snapTo(hero.x, hero.y);
     this.ui.onHeroRespawn();
   }
 
@@ -548,7 +614,9 @@ class Game {
     }
     this.sfx.play('levelup');
     let msg = 'Уровень ' + hero.level + '! +1 очко умений';
-    if (hero.level === CONFIG.ULT_MIN_HERO_LEVEL) msg += ' — открыта ульта (R)!';
+    if (hero.level === 6) msg += ' — открыта ульта (R)!';
+    else if (hero.level === 12 || hero.level === 18) msg += ' — новый ранг ульты (R)!';
+    else if (hero.level === 3 || hero.level === 5 || hero.level === 7) msg += ' — доступен новый ранг способностей';
     this.toast(msg, 'good', 2400);
   }
 

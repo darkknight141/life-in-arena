@@ -131,6 +131,7 @@ function renderGame(ctx, game, time) {
   ctx.translate(-cam.x + cam.sx, -cam.y + cam.sy);
 
   if (game.location === 'hideout') drawHideoutWorld(ctx, game, time);
+  else if (game.location === 'boss') drawBossWorld(ctx, game, time);
   else drawArenaWorld(ctx, game, time);
 
   if (game.hero && !game.hero.dead) drawHero(ctx, game, game.hero, time);
@@ -176,6 +177,191 @@ function drawArenaWorld(ctx, game, time) {
 
   // бочки и крипы
   for (const b of game.barrels) drawBarrel(ctx, b, time);
+  for (const c of game.creeps) drawCreep(ctx, game, c, time);
+}
+
+/* =====================================================================
+   Арена босса — отдельная локация для боссовых волн
+   ===================================================================== */
+let _bossCanvas = null;
+function getBossCanvas() {
+  if (_bossCanvas) return _bossCanvas;
+  const w = WORLDS.boss.w, h = WORLDS.boss.h, T = WORLDS.boss.wall;
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  const rnd = mulberry32(5150001);
+
+  g.fillStyle = '#1a1310';
+  g.fillRect(0, 0, w, h);
+
+  // плитка пола
+  const TS = 80;
+  for (let y = T; y < h - T; y += TS) {
+    for (let x = T; x < w - T; x += TS) {
+      const even = ((x / TS) + (y / TS)) % 2 === 0;
+      const dx = Math.min(x + TS, w - T) - x, dy = Math.min(y + TS, h - T) - y;
+      g.fillStyle = even ? '#2f2520' : '#2a201c';
+      g.fillRect(x + 1, y + 1, dx - 2, dy - 2);
+    }
+  }
+
+  // круглая боевая яма в центре
+  const cx = w / 2, cy = h / 2;
+  g.save();
+  g.translate(cx, cy);
+  const pit = g.createRadialGradient(0, 0, 60, 0, 0, 440);
+  pit.addColorStop(0, '#45302a');
+  pit.addColorStop(0.65, '#34231f');
+  pit.addColorStop(1, '#241816');
+  g.fillStyle = pit;
+  g.beginPath(); g.arc(0, 0, 430, 0, TAU); g.fill();
+
+  // кольца
+  g.strokeStyle = '#7a5236'; g.lineWidth = 9;
+  g.beginPath(); g.arc(0, 0, 430, 0, TAU); g.stroke();
+  g.strokeStyle = 'rgba(201,154,90,0.35)'; g.lineWidth = 4;
+  g.beginPath(); g.arc(0, 0, 400, 0, TAU); g.stroke();
+  g.strokeStyle = 'rgba(201,154,90,0.22)'; g.lineWidth = 3;
+  g.beginPath(); g.arc(0, 0, 240, 0, TAU); g.stroke();
+  g.beginPath(); g.arc(0, 0, 110, 0, TAU); g.stroke();
+
+  // руны по кругу
+  g.fillStyle = 'rgba(255,150,90,0.35)';
+  for (let i = 0; i < 16; i++) {
+    const a = i * TAU / 16;
+    g.save();
+    g.translate(Math.cos(a) * 352, Math.sin(a) * 352);
+    g.rotate(a + Math.PI / 2);
+    g.fillRect(-3, -14, 6, 28);
+    g.fillRect(-11, -4, 22, 6);
+    g.restore();
+  }
+  // трещины с «лавой»
+  for (let i = 0; i < 14; i++) {
+    const a = rnd() * TAU, r0 = 110 + rnd() * 150, r1 = r0 + 50 + rnd() * 130;
+    g.strokeStyle = 'rgba(255,110,50,' + (0.10 + rnd() * 0.14) + ')';
+    g.lineWidth = 2 + rnd() * 3;
+    g.beginPath();
+    let px = Math.cos(a) * r0, py = Math.sin(a) * r0;
+    g.moveTo(px, py);
+    for (let k = 0; k < 4; k++) {
+      const t = (k + 1) / 4;
+      px = Math.cos(a + (rnd() - 0.5) * 0.25) * (r0 + (r1 - r0) * t);
+      py = Math.sin(a + (rnd() - 0.5) * 0.25) * (r0 + (r1 - r0) * t);
+      g.lineTo(px, py);
+    }
+    g.stroke();
+  }
+  g.restore();
+
+  // стены-кладка
+  g.fillStyle = '#140f0c';
+  g.fillRect(0, 0, w, T); g.fillRect(0, h - T, w, T);
+  g.fillRect(0, T, T, h - 2 * T); g.fillRect(w - T, T, T, h - 2 * T);
+  g.fillStyle = 'rgba(84,62,46,0.55)';
+  for (let x = 0; x < w; x += 110) { g.fillRect(x + 4, 10, 102, 26); g.fillRect(x + 4, h - 36, 102, 26); }
+  for (let y = T; y < h - T; y += 110) { g.fillRect(10, y + 4, 26, 102); g.fillRect(w - 36, y + 4, 26, 102); }
+  g.strokeStyle = '#5e3a2a'; g.lineWidth = 5;
+  g.strokeRect(T, T, w - 2 * T, h - 2 * T);
+
+  // вход внизу по центру
+  g.fillStyle = '#0d0906';
+  g.fillRect(w / 2 - 70, h - T, 140, T);
+  g.strokeStyle = '#b58a4a'; g.lineWidth = 5;
+  g.strokeRect(w / 2 - 70, h - T + 4, 140, T - 4);
+
+  // пентаграмма/знак в центре
+  g.save();
+  g.translate(cx, cy);
+  g.strokeStyle = 'rgba(201,154,90,0.28)'; g.lineWidth = 4;
+  g.beginPath();
+  for (let i = 0; i < 5; i++) {
+    const a = -Math.PI / 2 + i * TAU * 2 / 5;
+    const px = Math.cos(a) * 104, py = Math.sin(a) * 104;
+    if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+  }
+  g.closePath(); g.stroke();
+  g.restore();
+
+  _bossCanvas = c;
+  return c;
+}
+
+function drawBrazier(ctx, x, y, time, color) {
+  const f = 0.85 + 0.15 * Math.sin(time * 8 + x * 0.13);
+  // чаша
+  ctx.fillStyle = '#231812';
+  ctx.beginPath(); ctx.ellipse(x, y + 6, 34, 16, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#4a3626'; ctx.strokeStyle = '#c99a5a'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.ellipse(x, y, 30, 12, 0, 0, TAU); ctx.fill(); ctx.stroke();
+  // пламя (цвет темы босса)
+  const g = ctx.createRadialGradient(x, y - 22, 2, x, y - 22, 72 * f);
+  g.addColorStop(0, 'rgba(255,240,200,0.95)');
+  g.addColorStop(0.3, rgba(color, 0.75));
+  g.addColorStop(1, rgba(color, 0));
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.ellipse(x, y - 22, 44 * f, 62 * f, 0, 0, TAU); ctx.fill();
+  // искры
+  for (let i = 0; i < 3; i++) {
+    const t = (time * (0.7 + i * 0.17) + i * 0.41) % 1;
+    ctx.fillStyle = rgba(color, (1 - t) * 0.8);
+    ctx.beginPath(); ctx.arc(x + Math.sin(time * 2.3 + i * 2) * 18 * t, y - 28 - t * 70, 2.2, 0, TAU); ctx.fill();
+  }
+}
+
+function drawBossWorld(ctx, game, time) {
+  ctx.drawImage(getBossCanvas(), 0, 0);
+  const col = game.boss ? game.boss.color : '#b23a2a';
+  const pulse = 0.5 + 0.3 * Math.sin(time * 2.4);
+  // свечение рун в центре в цвет босса
+  const cx = WORLDS.boss.w / 2, cy = WORLDS.boss.h / 2;
+  const g = ctx.createRadialGradient(cx, cy, 30, cx, cy, 400);
+  g.addColorStop(0, rgba(col, 0.10 + 0.07 * pulse));
+  g.addColorStop(1, rgba(col, 0));
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, 400, 0, TAU); ctx.fill();
+  ctx.save();
+  ctx.strokeStyle = rgba(col, 0.35 + 0.3 * pulse); ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(cx, cy, 352, 0, TAU); ctx.stroke();
+  ctx.restore();
+
+  // чаши с огнём по углам ямы
+  drawBrazier(ctx, cx - 330, cy - 250, time, col);
+  drawBrazier(ctx, cx + 330, cy - 250, time, col);
+  drawBrazier(ctx, cx - 330, cy + 250, time, col);
+  drawBrazier(ctx, cx + 330, cy + 250, time, col);
+
+  // вход
+  const gateGlow = 0.4 + 0.2 * Math.sin(time * 3);
+  const gg = ctx.createLinearGradient(0, WORLDS.boss.h - WORLDS.boss.wall - 30, 0, WORLDS.boss.h - 20);
+  gg.addColorStop(0, 'rgba(255,140,60,0)'); gg.addColorStop(1, 'rgba(255,140,60,' + gateGlow + ')');
+  ctx.fillStyle = gg;
+  ctx.fillRect(cx - 66, WORLDS.boss.h - WORLDS.boss.wall - 30, 132, WORLDS.boss.wall + 10);
+
+  // подпись
+  ctx.save();
+  ctx.font = 'bold 13px "Segoe UI", Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.8)';
+  ctx.fillStyle = 'rgba(255,180,120,0.75)';
+  const label = 'АРЕНА БОССА';
+  ctx.strokeText(label, cx, WORLDS.boss.wall - 34 + 80);
+  ctx.fillText(label, cx, WORLDS.boss.wall - 34 + 80);
+  ctx.restore();
+
+  // зоны
+  for (const z of game.zones) drawZone(ctx, z, time);
+
+  // выбранная цель
+  if (game.hero && game.hero.selectedTarget && !game.hero.selectedTarget.dead) {
+    const t = game.hero.selectedTarget;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,90,70,' + (0.65 + 0.25 * Math.sin(time * 7)) + ')';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(t.x, t.y + 6, t.radius + 9, 0, TAU); ctx.stroke();
+    ctx.restore();
+  }
+
+  // крипы и босс
   for (const c of game.creeps) drawCreep(ctx, game, c, time);
 }
 

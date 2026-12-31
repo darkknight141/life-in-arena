@@ -4,14 +4,14 @@
    Способности героев: изучение за скилл-поинты, уровни, дальность (range)
    ===================================================================== */
 
-/* Можно ли вложить очко в способность */
+/* Можно ли вложить очко в способность (Dota 2-стиль: базовые ранги на 1/3/5/7, ульта на 6/12/18) */
 function canLearnAbility(hero, slot) {
   const meta = ABILITIES[hero.def.abilities[slot]];
   if (!meta) return false;
+  const rank = hero.abilityLevels[slot];
   if (hero.skillPoints <= 0) return false;
-  if (hero.level < meta.minHeroLevel) return false;
-  if (hero.abilityLevels[slot] >= meta.maxLevel) return false;
-  return true;
+  if (rank >= abilityMaxRank(meta)) return false;
+  return hero.level >= abilityRankReq(meta, rank + 1);
 }
 
 /* Изучить / улучшить способность за скилл-поинт */
@@ -19,17 +19,19 @@ function learnAbility(game, hero, slot) {
   if (!hero || hero.dead) return false;
   const meta = ABILITIES[hero.def.abilities[slot]];
   if (!meta) return false;
-  const lvl = hero.abilityLevels[slot];
+  const rank = hero.abilityLevels[slot];
+  const maxRank = abilityMaxRank(meta);
 
-  if (lvl >= meta.maxLevel) { game.sfx.play('error'); game.toast('Способность уже максимального уровня', 'bad', 1200); return false; }
-  if (hero.level < meta.minHeroLevel) {
+  if (rank >= maxRank) { game.sfx.play('error'); game.toast('Способность уже максимального ранга', 'bad', 1200); return false; }
+  const need = abilityRankReq(meta, rank + 1);
+  if (hero.level < need) {
     game.sfx.play('error');
-    game.toast('«' + meta.name + '» откроется на ' + meta.minHeroLevel + ' уровне героя', 'bad', 1600);
+    game.toast('«' + meta.name + '» (ранг ' + (rank + 1) + ') откроется на ' + need + ' уровне героя', 'bad', 1700);
     return false;
   }
   if (hero.skillPoints <= 0) { game.sfx.play('error'); game.toast('Нет очков умений — получи их за новые уровни', 'bad', 1400); return false; }
 
-  hero.abilityLevels[slot] = lvl + 1;
+  hero.abilityLevels[slot] = rank + 1;
   hero.skillPoints--;
   game.sfx.play('cast');
   game.sfx.play('buy');
@@ -38,8 +40,8 @@ function learnAbility(game, hero, slot) {
     const a = rand(0, TAU), r = rand(8, 36);
     game.particles.push({ x: hero.x + Math.cos(a) * r, y: hero.y + Math.sin(a) * r, vx: Math.cos(a) * rand(30, 90), vy: -rand(50, 130), life: rand(0.4, 0.7), maxLife: 0.7, size: rand(4, 7), color: '#ffe08a', glow: true });
   }
-  game.addFloat(hero.x, hero.y - 46, meta.name + ' ур. ' + (lvl + 1), '#ffe08a', 15);
-  game.toast('Изучено: ' + meta.name + ' (уровень ' + (lvl + 1) + ')', 'good', 1600);
+  game.addFloat(hero.x, hero.y - 46, meta.name + ' ' + (rank + 1) + '/' + maxRank, '#ffe08a', 15);
+  game.toast('Изучено: ' + meta.name + ' (ранг ' + (rank + 1) + '/' + maxRank + ')', 'good', 1600);
   return true;
 }
 
@@ -53,7 +55,8 @@ function castAbility(game, hero, slot) {
   const lvl = hero.abilityLevels[slot];
   if (lvl <= 0) {
     game.sfx.play('error');
-    if (hero.level < meta.minHeroLevel) game.toast('«' + meta.name + '» откроется на ' + meta.minHeroLevel + ' уровне героя', 'bad', 1400);
+    const need = abilityRankReq(meta, 1);
+    if (hero.level < need) game.toast('«' + meta.name + '» откроется на ' + need + ' уровне героя', 'bad', 1400);
     else game.toast('Способность не изучена — нажми «+» на её кнопке', 'bad', 1500);
     return false;
   }
